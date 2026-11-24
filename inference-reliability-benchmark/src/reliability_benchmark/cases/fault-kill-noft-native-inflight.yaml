@@ -1,0 +1,98 @@
+schema_version: 1
+id: fault-kill-noft-native-inflight
+engine_policy: isolated
+tasks:
+  before: &schedulers {operation_id: rank.schedulers}
+  layout:
+    operation_id: benchmark.rank_layout
+    arguments: {rows: {ref: /current/before/output/rows}}
+  baseline: &generate
+    operation_id: inference.generate
+    arguments: {dp_rank: &primary {ref: /current/layout/output/ranks/0}, text: &prompt "Count upward slowly, writing one integer per line.", max_new_tokens: 10, temperature: 0}
+    timeout: 180
+  stream:
+    operation_id: stream.start
+    arguments: {dp_rank: *primary, text: *prompt, max_new_tokens: 400, ignore_eos: true}
+    timeout: 60
+  active:
+    operation_id: stream.await_tokens
+    arguments: {handle_id: {ref: /current/stream/output/handle_id}, min_tokens: 1}
+    timeout: 60
+  kill: {operation_id: rank.kill_group, arguments: {dp_rank: {ref: /current/layout/output/rounds/0/victim/dp_rank}}}
+  terminal:
+    operation_id: stream.collect
+    arguments: {handle_id: {ref: /current/stream/output/handle_id}}
+    timeout: 190
+  after: *schedulers
+  probe: *generate
+
+criteria:
+  distinct_routes: &distinct_routes
+    and:
+      - {ge: [{count: {ref: /runs/layout/0/output/ranks}}, 2]}
+      - {eq: [{ref: /runs/before/0/output/count}, {count: {ref: /runs/layout/0/output/rows}}]}
+      - {eq: [{ref: /runs/before/0/output/rows}, {ref: /runs/layout/0/output/rows}]}
+  baseline_routed: &baseline_routed
+    and:
+      - {eq: [{ref: /runs/baseline/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/baseline/0/output/dp_rank}, &primary_id {ref: /runs/layout/0/output/ranks/0}]}
+      - {eq: [{count: {ref: /runs/baseline/0/output/output_ids}}, 10]}
+  stream_opened: &stream_opened
+    and:
+      - {eq: [{ref: /runs/stream/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/stream/0/output/content_type}, text/event-stream]}
+  original_decoding: &original_decoding
+    and:
+      - {eq: [{ref: /runs/active/0/output/rid}, {ref: /runs/stream/0/output/rid}]}
+      - {eq: [{ref: /runs/active/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/active/0/output/dp_rank}, *primary_id]}
+      - {gt: [{ref: /runs/active/0/output/completion_tokens}, 0]}
+      - {lt: [{ref: /runs/active/0/output/completion_tokens}, 400]}
+      - {eq: [{ref: /runs/active/0/output/finish_type}, null]}
+      - {eq: [{ref: /runs/active/0/output/ended}, false]}
+      - {eq: [{ref: /runs/active/0/output/error}, null]}
+  signalled_peer: &signalled_peer
+    and:
+      - {eq: [{ref: /runs/kill/0/output/dp_rank}, {ref: /runs/layout/0/output/rounds/0/victim/dp_rank}]}
+      - {eq: [{ref: /runs/kill/0/output/signal}, SIGKILL]}
+      - {eq: [{ref: /runs/kill/0/output/rows}, {ref: /runs/layout/0/output/rounds/0/victim_rows}]}
+      - {gt: [{count: {ref: /runs/kill/0/output/signalled_pids}}, 0]}
+  original_stream_completed: &original_stream_completed
+    and:
+      - {eq: [{ref: /runs/terminal/0/output/rid}, {ref: /runs/stream/0/output/rid}]}
+      - {eq: [{ref: /runs/terminal/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/terminal/0/output/dp_rank}, *primary_id]}
+      - {eq: [{ref: /runs/terminal/0/output/completion_tokens}, 400]}
+      - {ne: [{ref: /runs/terminal/0/output/terminal_output_ids}, null]}
+      - {eq: [{count: {ref: /runs/terminal/0/output/terminal_output_ids}}, 400]}
+      - {eq: [{ref: /runs/terminal/0/output/finish_type}, length]}
+      - {eq: [{ref: /runs/terminal/0/output/done}, true]}
+      - {eq: [{ref: /runs/terminal/0/output/error}, null]}
+  remaining_schedulers: &remaining_schedulers
+    and:
+      - {eq: [{ref: /runs/after/0/output/count}, {count: {ref: /runs/layout/0/output/rounds/0/remaining_rows}}]}
+      - {eq: [{ref: /runs/after/0/output/rows}, {ref: /runs/layout/0/output/rounds/0/remaining_rows}]}
+  survivor_tokens:
+    and:
+      - {eq: [{ref: /runs/probe/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/probe/0/output/dp_rank}, *primary_id]}
+      - {eq: [{ref: /runs/probe/0/output/output_ids}, {ref: /runs/baseline/0/output/output_ids}]}
+
+flow:
+  - before
+  - layout
+  - if: *distinct_routes
+    then: baseline
+  - if: {and: [*distinct_routes, *baseline_routed]}
+    then:
+      - stream
+      - if: *stream_opened
+        then:
+          - active
+          - if: *original_decoding
+            then:
+              - kill
+              - terminal
+              - after
+              - if: {and: [*signalled_peer, *original_stream_completed, *remaining_schedulers]}
+                then: probe

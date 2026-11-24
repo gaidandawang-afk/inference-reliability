@@ -1,0 +1,8 @@
+adapter: linux
+launch:
+  endpoint: http://{container_ip}:6341
+  container: sglang-ssh-nightly-cu13-20261010
+ready:
+  path: /v1/fault_tolerance/status
+  status_code: 200
+  timeout: 360

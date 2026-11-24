@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>C3 常规服务操作 · 推理引擎可靠性候选用例</title>
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#faf9f6;color:#192a30;font:16px/1.75 "Source Sans 3","Microsoft YaHei",sans-serif}main{max-width:1020px;margin:auto;padding:3.5rem 4vw 5rem}header{border-bottom:3px solid #285f62;padding-bottom:1rem}h1,h2,h3{line-height:1.35;text-wrap:balance}h1{font-size:clamp(1.8rem,4.1vw,3rem);margin:.35em 0}h2{font-size:1.65rem;margin:2.1rem 0 1rem}h3{font-size:1.22rem;margin:1.35rem 0 .7rem}h3 span{font-variant-numeric:tabular-nums;color:#216766}a{color:#176461;text-underline-offset:.2em}.yaml{font-size:.82rem;font-weight:400;white-space:nowrap}p{margin:.65rem 0}nav{display:flex;flex-wrap:wrap;gap:.3rem 1.25rem;margin:.75rem 0}article{border-top:1px solid #bdc9c7;scroll-margin-top:1rem}dl{display:grid;grid-template-columns:7.8rem 1fr;row-gap:.38rem;margin:.7rem 0 1.15rem}dt{color:#32565c;font-weight:600}dd{margin:0}code,pre,td:nth-child(2),td:nth-child(3){font-family:"IBM Plex Mono",Consolas,monospace}code{font-size:.92em;background:#eaf0ed;padding:0 .18em}pre{background:#eaf0ed;padding:1rem;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.88rem}table{border-collapse:collapse;font-size:.94rem;width:100%}td,th{text-align:left;padding:.5rem;border-bottom:1px solid #c5cfcb;vertical-align:top}.table{overflow-x:auto}.detail{color:#44585d;font-size:.94rem}@media(max-width:620px){main{padding:1rem}dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:.5rem}h3 .yaml{display:inline-block}table{min-width:570px}}@media print{body{background:white;font-size:10pt}main{max-width:none;padding:0}h2,h3{break-after:avoid}article,.table{break-inside:avoid}nav{display:none}}
+</style></head><body><main>
+<header><h1>C3 常规服务操作候选用例</h1>
+<p>一条请求先结束、被取消、断开连接或被拒绝时，调用方还能收到哪些结果？这 11 个实验把操作放在可观察的请求事件之后，逐一核对受影响请求的身份、生成预算与终态。输入规模保持在一至三条并发请求；每条都附有可编译的 Harness YAML。</p>
+<nav><a href="#g1">长短请求与取消</a><a href="#g2">请求校验与 ID</a><a href="#g3">批结果交付</a><a href="#trace">判分实例</a><a href="#run">复现与证据</a></nav></header>
+<h2>怎样读这些实验</h2>
+<p><b>长度要分输入和输出。</b>用例 01 给两条流相同提示词，只改输出预算，观察短流结束时长流是否还能正确交付。02 给 B 精确的 2,048 个输入 token，另查输入统计。11 则在短流完成后加一道对长流的控制操作，用可验证的事件顺序确认两条请求确实曾同时存活。迭代级调度解释了这些交错为什么存在，具体的合格条件来自每条请求对调用方的承诺。<a href="https://www.usenix.org/conference/osdi22/presentation/yu">Orca，OSDI 2022</a></p>
+<p><b>“活动”按客户端证据判。</b>表中“至少 8”指同一 rid 已收到累计至少 8 个输出 token，低于预算，尚未观察到终态、流末尾或错误；不要求 8 个 SSE 包。事件可能已在传输途中，因而门槛本身不能证明引擎此刻还在执行。流式自然完成统一核对 rid、无流内错误、length、准确计数和 [DONE]。提前取消另查 abort 和未用尽预算。temperature=0、ignore_eos=true，未配置停止串；不比较自然语言答案。</p>
+<p><b>评审分组。</b>01、03、04、11 适合先评跨引擎的客户端语义，需分别绑定等价的流终止与取消接口；02 依赖输入 token 和计数可见。05、06、07、08、09、10 保留原生 API 承诺作为入选条件。没有自定义 rid、批数组或等价终态的接口，应标明能力适用范围。现有 YAML 全部绑定 SGLang 原生 HTTP/SSE。</p>
+<section id="g1"><h2>长短请求与取消</h2>
+<article id="c1">
+<h3><span>01</span>　长流解码期间插入短流 <a class="yaml" href="c3-01-short-exits-during-decode.yaml">用例 YAML</a></h3>
+<dl><dt>动作与触发点</dt><dd>A 的输出上限设为 256。收到 A 的非终态事件且累计至少 8 token 后，把相同提示词作为 B 提交，上限改为 4。收完 B，再收完 A。</dd><dt>为何可能失效</dt><dd>迭代调度允许新请求加入、已结束请求离开。若结束掩码或剩余预算仍按旧位置分配，B 的退出可能提前终止 A。相同提示词排除了用文本内容辨认请求的捷径。</dd><dt>通过条件</dt><dd>A、B 的事件身份各自一致；B 以 length/4、A 以 length/256 并带 [DONE] 收尾。</dd><dt>最小失败反例</dt><dd>B 正常结束，A 随后报告 length/64。仅按 HTTP 状态或有无正文会放过这个结果。</dd><dt>结论边界</dt><dd>这是长短混合的交付对照。客户端读完 B 再读 A 的顺序不能证明服务端的完成先后；需要该证据时用 11。</dd></dl>
+</article>
+<article id="c2">
+<h3><span>02</span>　长输入与长输出交错 <a class="yaml" href="c3-02-long-input-short-output.yaml">用例 YAML</a></h3>
+<dl><dt>动作与触发点</dt><dd>A 用短提示词生成最多 256 token。A 已输出至少 8 个时，B 通过 input_ids 直接提交 2,048 个值为 42 的 token，输出预算 8。收完两者后单独重放 B 的输入作对照。</dd><dt>为何可能失效</dt><dd>长输出使 A 跨多轮 decode 存活。B 的长输入会经过输入长度统计及相应的预填充或前缀复用路径。两类长度差异明显，可独立识别输入截短和输出预算截短。</dd><dt>通过条件</dt><dd>混合及单跑的 B 均报告 prompt_tokens=2048、completion_tokens=8、length；A 自己按 256 完成。</dd><dt>最小失败反例</dt><dd>单跑报告 2,048，混合时只报告 2,047；两次 HTTP 均成功，均生成了 8 个 token。</dd><dt>结论边界</dt><dd>token ID 42 对模型须合法，上下文容纳 2,048 入、8 出。可判公开计数违约，单靠此例不能定位实际截短、统计错误或证明发生分块。</dd></dl>
+</article>
+<article id="c11">
+<h3><span>11</span>　短流完成后，长流仍然可取消 <a class="yaml" href="c3-11-short-finishes-before-long-abort.yaml">用例 YAML</a></h3>
+<dl><dt>动作与触发点</dt><dd>开 A(1,024)，读到至少 8 token；再开 B(4)。等 B 的 length/4 与 [DONE] 都抵达后才取消 A，读取 A 余下所有事件。</dd><dt>为何可能失效</dt><dd>只观测两份完整结果，串行引擎也可能通过。把针对 A 的操作放到 B 终态之后，A 在该操作后提前 abort，就能证明短流完成时长流仍可控。</dd><dt>通过条件</dt><dd>B 完整结束；A 保留原 rid，最终 token 数至少为先前观测值、少于 1,024，终态为 abort，且收到 [DONE]。</dd><dt>最小失败反例</dt><dd>B 正常结束、取消接口返回 200、A 收到 [DONE]，却没有任何 abort 终态。若 A 合法跑满 1,024，交错未证实，单次结果为 null。</dd><dt>结论边界</dt><dd>该顺序证明客户端可见请求生命周期重叠；用例对是否同一物理 batch、调度公平性和固定毫秒数均无依赖。</dd></dl>
+</article>
+<article id="c3">
+<h3><span>03</span>　取消三条活动流中的第二条 <a class="yaml" href="c3-03-abort-one-of-three.yaml">用例 YAML</a></h3>
+<dl><dt>动作与触发点</dt><dd>按 A、B、C 顺序开三条流，预算分别是 384、1,024、192。三条各已读到至少 8 token 且未见终态时，只对 B 的 rid 调用一次取消，并行收齐三个结局。</dd><dt>为何可能失效</dt><dd>取消路径要把 B 从活动集合移走，处理已在途的输出，同时保留其余接收方。误用可变位置或广播取消，容易只损坏其中一侧。前后两个独立见证比一条旁路多出可区分的失效。</dd><dt>通过条件</dt><dd>B 在 1,024 之前以 abort 结束。A、C 仍分别以 length/384、length/192 结束，三条事件的 rid 均匹配。</dd><dt>最小失败反例</dt><dd>取消返回 200，B 的 abort 正确，A 也正常，只有 C 被提前 abort。只检查 B，甚至只多检查 A，都会通过。</dd><dt>结论边界</dt><dd>第二条指提交顺序。协议没有提供 GPU 批次内的物理槽位。</dd></dl>
+</article>
+<article id="c4">
+<h3><span>04</span>　客户端中途断连 <a class="yaml" href="c3-04-close-one-connection.yaml">用例 YAML</a></h3>
+<dl><dt>动作与触发点</dt><dd>并发打开 A(1,024)、B(256)。各自观察到至少 8 token 后，只关闭 A 的本地 SSE 连接，不发送 abort。随后立即开探针 C(4)，同时收 B、C。</dd><dt>为何可能失效</dt><dd>断连发生在传输层。服务要注销 A 的接收者，并处置仍可能到达的 A 输出。若一个流的清理使后台输出循环退出，仍连接的用户才是观察到损坏的一方。</dd><dt>通过条件</dt><dd>B、C 均收到本请求的正常终态与 [DONE]。受控 HTTP 服务另记录 A 的真实 TCP 对端已关闭。</dd><dt>最小失败反例</dt><dd>B 和 C 都返回 200，C 正常。B 甚至拿到 length/256，连接却在 [DONE] 前被截断。</dd><dt>结论边界</dt><dd>此例测客户端可见的连带损坏。A 的连接已经关闭，无法由此量出 A 停算时间或 KV 回收量。</dd></dl>
+</article></section>
+<section id="g2"><h2>请求校验与 ID 生命周期</h2>
+<article id="c5">
+<h3><span>05</span>　坏采样参数是否误伤活动流 <a class="yaml" href="c3-05-invalid-sampling-isolation.yaml">用例 YAML</a></h3>
+<dl><dt>动作与触发点</dt><dd>A(256) 已交付至少 8 token 时，以另一个 rid 发出 temperature=-1、输出上限 4 的请求。随后用新 rid、相同提示词和合法 temperature=0 再发一条，收完 A。</dd><dt>为何可能失效</dt><dd>输入校验和错误派发与其他请求共享服务进程。错误若被绑定到公共消费者，单条拒绝完全正确，另一用户仍会收到错误或被终止。</dd><dt>通过条件</dt><dd>当前原生绑定期望坏请求返回 400，消息指向 temperature；修正请求生成 4，A 无流内错误并生成 256。</dd><dt>最小失败反例</dt><dd>坏请求如期被拒，修正请求也成功；A 的 SSE 却多出一条 error。</dd><dt>结论边界</dt><dd>候选属性为请求级错误隔离。400 与诊断字段属于本次 SGLang 绑定。</dd></dl>
+</article>
+<article id="c6">
+<h3><span>06</span>　活动请求 ID 碰撞 <a class="yaml" href="c3-06-live-rid-collision.yaml">用例 YAML</a></h3>
+<dl><dt>动作与触发点</dt><dd>A(1,024) 已输出至少 8 个时，把它真实返回的 rid 用在 B(4) 上。读完 B 的应答，再只取消 A，收 A 的终态。</dd><dt>为何可能失效</dt><dd>请求登记表以 rid 关联客户端、输出与控制。重复提交若覆盖旧映射，新请求会夺取一个仍活跃的标识，或把后续取消导向错误对象。</dd><dt>通过条件</dt><dd>按此协议，B 返回 400，并标明重复 ID；A 后续仍能以原 rid 提前 abort。这个顺序同时给出了请求重叠的证据。</dd><dt>最小失败反例</dt><dd>B 获得 200，随后 A 的原连接又收到针对该 rid 的有效 abort。无法用 A 已自然完成来解释这次接受。</dd><dt>结论边界</dt><dd>仅适用于支持客户端指定 rid 且约定活动期间唯一的接口。若 B 成功而 A 已自然跑满，记录为时序未证实。</dd></dl>
+</article>
+<article id="c7">
+<h3><span>07</span>　取消后复用同一 ID <a class="yaml" href="c3-07-rid-reuse-after-abort.yaml">用例 YAML</a></h3>
+<dl><dt>动作与触发点</dt><dd>先让 A(1,024) 产生至少 8 token，取消它，读到原 rid 的 abort 与 [DONE]。完成这一步才以同一 rid 及新提示词提交 B，上限 7。</dd><dt>为何可能失效</dt><dd>取消结束要撤销旧注册、取消标志与等待者。残留注册会拒绝新请求；残留取消标志会让下一代请求立即终止。</dd><dt>通过条件</dt><dd>旧 A 明确提前 abort，新 B 返回同一 rid、length 与恰好 7 个 token。</dd><dt>最小失败反例</dt><dd>A 已收到 abort 和 [DONE]，B 仍被拒为重复 ID。</dd><dt>结论边界</dt><dd>顺序复用是上游已有行为；将复用点放到 abort 终态之后，是本候选扩展的语义，列入该协议的扩展集。</dd></dl>
+</article>
+<article id="c8">
+<h3><span>08</span>　自然结束后复用同一 ID <a class="yaml" href="c3-08-rid-reuse-after-length.yaml">用例 YAML</a></h3>
+<dl><dt>动作与触发点</dt><dd>先让 A 正常交付 11 token 和 [DONE]。再以同一 rid、另一提示词及预算 3 提交 B。</dd><dt>为何可能失效</dt><dd>登记表可能已清理，但按 rid 索引的完成结果仍被重放。把第二次预算刻意改小，使上一代响应即使内容通顺也可识别。</dd><dt>通过条件</dt><dd>A 为 length/11，B 为 length/3；两个结果均对应所提交的 rid。</dd><dt>最小失败反例</dt><dd>两次均返回 200，B 收到与旧响应相同的 11-token 结果。</dd><dt>结论边界</dt><dd>与 07 配对。仅 07 失败时，应优先排查取消退出特有的清理；两者都失败时，再查公共登记或复用合同。</dd></dl>
+</article>
+<article id="c10">
+<h3><span>10</span>　被拒批请求修正一项后重提 <a class="yaml" href="c3-10-repair-rejected-batch.yaml">用例 YAML</a></h3>
+<dl><dt>动作与触发点</dt><dd>同一批传入 [x,x] 两个 rid，每项预算 4；收到响应后，只把第二项 rid 改为 y，以 [x,y] 原样重提。保留 x 才能检出登记残留。</dd><dt>为何可能失效</dt><dd>批校验若先登记第一项、在第二项报错时漏掉回滚，坏批本身的 400 完全正确，但后续合法用户再也用不了 x。</dd><dt>通过条件</dt><dd>首批 400，错误指向重复 ID；修正批 200，顺序返回 x、y 各 4 token。</dd><dt>最小失败反例</dt><dd>首批按预期拒绝，第二批仍报 x 冲突。改用两个全新的 ID 或只访问健康端点都看不出。</dd><dt>结论边界</dt><dd>能判拒绝后的可见登记残留。对于外部不可见的瞬时分配或 GPU 工作，本例没有观测。</dd></dl>
+</article></section>
+<section id="g3"><h2>批结果交付</h2>
+<article id="c9">
+<h3><span>09</span>　原生批接口按输入位置归还结果 <a class="yaml" href="c3-09-batch-result-order.yaml">用例 YAML</a></h3>
+<dl><dt>动作与触发点</dt><dd>在一个非流式批请求里分别设置两项预算 [43,3]，各给独立 rid。第二批使用两个新 rid，将预算在位置间对调为 [3,43]。核对每个数组位置的 rid、终止原因、计数和总项数。</dd><dt>为何可能失效</dt><dd>一批请求可以异步结束，响应聚合层要把结果放回相应输入的位置。若直接按完成顺序追加，长度和总数可能都正确，业务仍把两项结果分给错误用户。</dd><dt>通过条件</dt><dd>两批均恰好返回两项，每一位置的 rid 和 token 数都与该位置的输入相符。</dd><dt>最小失败反例</dt><dd>第一批输出完整、总数 46，短项却排在长项前面。按集合比较或只算吞吐都会漏。</dd><dt>结论边界</dt><dd>适用于承诺按输入位置返回结果的批 API。跨引擎复用前核对各自的顺序合同。</dd></dl>
+</article></section>
+<h2 id="trace">判分实例</h2>
+<p>以下各行取自 Harness 访问受控 HTTP/SSE 服务产生的执行记录。<code>length/384</code> 表示服务给出长度终态，累计输出 384 个 token。三条流例中，各次取消请求均返回 200，B 的行为也完全相同。</p>
+<div class="table"><table><thead><tr><th>实验</th><th>目标与操作</th><th>独立观察</th><th>用例结果</th></tr></thead><tbody>
+<tr><td>03　正常</td><td>B abort/10</td><td>A length/384；C length/192</td><td>true</td></tr>
+<tr><td>03　误伤一侧</td><td>B abort/10</td><td>A length/384；C abort/10</td><td>false，right_complete</td></tr>
+<tr><td>11　命中交错</td><td>B length/4 → 取消 A</td><td>A abort/10 + [DONE]</td><td>true</td></tr>
+<tr><td>11　丢失终态</td><td>B length/4 → 取消 A</td><td>A 累计 10 + [DONE]，无终止原因</td><td>false，abort_observed</td></tr>
+<tr><td>11　长流已自然完成</td><td>B length/4 → 取消 A</td><td>A length/1024 + [DONE]</td><td>null，未证实取消交错</td></tr>
+</tbody></table></div>
+<p>03 的负例保留了取消回执、被取消者终态，以及一个正确的幸存者。只有独立判另一侧的 C 才能识别误伤。11 的第三种记录说明，若服务合法串行执行，或 A 在取消生效前自然结束，仅凭本轮证据无法指认一个取消缺陷。实机结果应同时列出尝试数、命中数、失败数与未判定数；大量未判定会降低用例的可用性。</p>
+<h2>哪些实验能直接借用</h2>
+<p>SGLang 上游已有三个协议测试，分别覆盖同一 rid 顺序复用、并发重名被拒、单批内重名被拒。08 保留顺序复用动作并改变预算以识别旧结果；06 用原流的后续可取消性证明碰撞时仍有所有者；10 重用被拒批里的原 ID 检验回滚。这三条适合有同样 ID 合同的部署。07 的取消后复用属于进一步设计。<a href="https://github.com/sgl-project/sglang/blob/a1cb9e4d4e71520447534ef42d815ccbac57fc06/test/registered/scheduler/test_scheduler_control.py#L144-L208">SGLang 上游测试</a></p>
+<p>04 来自一个有公开复现场景的失效族。vLLM #6586 报告在使用流水线并行时，停止发送并发请求的客户端可能使后台引擎循环出错。04 保留“客户端主动断开”动作，用仍连接的流和一个新请求检查影响面。已有历史缺陷说明该触发方式有实际价值；本用例的 2+1 个请求和终态判据是新的实验设计。<a href="https://github.com/vllm-project/vllm/issues/6586">vLLM #6586</a></p>
+<h2 id="run">复现与证据</h2>
+<p>23 次受控运行包括 11 个正确实现样本、11 个各自只暴露一项关键偏差的实现样本，以及 11 号的自然完成竞态样本。每份结果都通过 Harness 结果格式检查并离线重算。夹具实现公共 HTTP 接口并发送 SSE；运行没有调用模型或 GPU。进入正式套件前仍需在目标部署核对终态字段、错误协议与交错命中率。</p>
+<p><a href="evidence/verification.json">逐例判据与反例结果</a>　<a href="evidence/records.zip">完整执行记录与 HTTP 事件（ZIP）</a>　<a href="verify_candidates.py">受控服务及验证脚本</a></p>
+<p>以下命令从项目根目录执行。指定新的证据目录可保留随文提供的样本。带固定测试 rid 的同一用例应避免同时在同一端点启动两份；不同批次的可复用行为由各自用例定义。</p>
+<pre>$pack = "output/inference-reliability-survey-20261106/candidates/c3-first-round"
+$cases = @(Get-ChildItem $pack -Filter "*.yaml" | Sort-Object Name | ForEach-Object FullName)
+uv run --no-project --isolated --with ./rasbot/inference-reliability-harness --with ./rasbot/inference-reliability-benchmark reliability-harness validate --template ./rasbot/inference-reliability-harness/deploy/lab-s-sglang.yaml @cases
+uv run --no-project --isolated --with ./rasbot/inference-reliability-harness --with ./rasbot/inference-reliability-benchmark python "$pack/verify_candidates.py" --output ./work/c3-candidate-evidence</pre>
+<p class="detail">超时是该次任务的观察上限。归档中缺失输出、连接错误、未命中时序及明确合同违约可分别检查。未区分原因的超时或缺失记录不应被解读为某项内部机制已经失效。</p></main></body></html>

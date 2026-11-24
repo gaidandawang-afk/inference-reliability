@@ -1,0 +1,71 @@
+schema_version: 1
+id: healthy-scale-down-rejection
+engine_policy: require_ready
+tasks:
+  count_before: &schedulers {operation_id: rank.schedulers}
+  layout: {operation_id: benchmark.rank_layout, arguments: {rows: {ref: /current/count_before/output/rows}}}
+  initial: {operation_id: ft.wait_topology, arguments: {states: &healthy {ref: /runs/layout/0/output/healthy}, wait_seconds: 120}}
+  before: &generate
+    operation_id: inference.generate
+    arguments:
+      dp_rank: &target {ref: /runs/layout/0/output/rounds/0/victim/dp_rank}
+      text: "Count upward slowly, writing one integer per line."
+      max_new_tokens: 10
+      temperature: 0.0
+  submit:
+    operation_id: ft.submit_scale_down
+    arguments: {removed_dp_ranks: [*target]}
+  decision:
+    operation_id: ft.wait_topology
+    arguments: {states: *healthy, request_id: {ref: /current/submit/output/request_id}, wait_seconds: 30}
+  count_after: *schedulers
+  after: *generate
+criteria:
+  enough_routes: &enough_routes
+    and:
+      - {ge: [{count: {ref: /runs/layout/0/output/ranks}}, 2]}
+      - {eq: [{ref: /runs/count_before/0/output/count}, {count: {ref: /runs/layout/0/output/rows}}]}
+      - {eq: [{ref: /runs/count_before/0/output/rows}, {ref: /runs/layout/0/output/rows}]}
+  initial_healthy: &initial
+    and:
+      - {eq: [{ref: /runs/initial/0/output/states}, *healthy]}
+      - {eq: [{ref: /runs/initial/0/output/matched}, true]}
+  route_before: &before
+    and:
+      - {eq: [{ref: /runs/before/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/before/0/output/dp_rank}, *target]}
+      - {eq: [{count: {ref: /runs/before/0/output/output_ids}}, 10]}
+  control_accepted: &ack
+    and:
+      - {eq: [{ref: /runs/submit/0/output/status_code}, 202]}
+      - {eq: [{ref: /runs/submit/0/output/acknowledged_request_id}, {ref: /runs/submit/0/output/request_id}]}
+  control_rejected:
+    and:
+      - {eq: [{ref: /runs/decision/0/output/last_ft_request_id}, {ref: /runs/submit/0/output/request_id}]}
+      - {eq: [{ref: /runs/decision/0/output/error_kind}, no_failed_rank]}
+  topology_retained:
+    and:
+      - {eq: [{ref: /runs/decision/0/output/states}, *healthy]}
+      - {eq: [{ref: /runs/count_after/0/output/count}, {ref: /runs/count_before/0/output/count}]}
+      - jq: >-
+          .runs as $r | ($r.count_after[0].output.rows | map(.dp_rank)) == ($r.layout[0].output.rows | map(.dp_rank))
+  route_retained:
+    and:
+      - {eq: [{ref: /runs/after/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/after/0/output/dp_rank}, *target]}
+      - {eq: [{ref: /runs/after/0/output/completion_tokens}, 10]}
+      - {eq: [{count: {ref: /runs/after/0/output/output_ids}}, 10]}
+flow:
+  - count_before
+  - layout
+  - if: *enough_routes
+    then:
+      - initial
+      - if: *initial
+        then:
+          - before
+          - if: *before
+            then:
+              - submit
+              - if: *ack
+                then: [decision, count_after, after]

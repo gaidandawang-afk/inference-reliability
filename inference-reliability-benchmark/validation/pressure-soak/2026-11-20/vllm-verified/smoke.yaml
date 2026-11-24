@@ -1,0 +1,31 @@
+schema_version: 1
+id: pressure-soak-environment-smoke
+engine_policy: require_ready
+tasks:
+  start:
+    operation_id: stream.start
+    arguments:
+      text: Count 1, 2, 3,
+      max_new_tokens: 8
+      ignore_eos: true
+    timeout: 90
+  end:
+    operation_id: stream.collect
+    arguments:
+      handle_id:
+        ref: /current/start/output/handle_id
+    timeout: 90
+  metrics:
+    operation_id: inference.metrics
+    timeout: 30
+flow:
+- start
+- end
+- metrics
+criteria:
+  complete:
+    jq: .runs.end[0].output as $e | $e.rid==.runs.start[0].output.rid and $e.rid_consistent
+      and $e.done and $e.error==null and $e.finish_type=="length" and $e.completion_tokens==8
+  metrics:
+    jq: .runs.metrics[0].output as $m | ($m.running|length)>0 and ($m.waiting|length)>0
+      and ($m.kv_used_ratio|length)>0

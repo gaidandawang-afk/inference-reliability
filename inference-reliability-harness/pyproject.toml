@@ -1,0 +1,21 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "inference-reliability-harness"
+version = "0.4.10"
+description = "Execute inference reliability benchmark cases on Linux"
+requires-python = ">=3.10"
+dependencies = ["PyYAML>=6", "jsonschema>=4.18", "httpx>=0.24,<1", "jq>=1.13,<2"]
+
+[project.scripts]
+reliability-harness = "reliability_harness.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/reliability_harness"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"deploy/templates" = "reliability_harness/templates"
+"doc/case.schema.json" = "reliability_harness/case.schema.json"
+"doc/result.schema.json" = "reliability_harness/result.schema.json"

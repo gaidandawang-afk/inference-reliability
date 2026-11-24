@@ -1,0 +1,262 @@
+schema_version: 1
+id: c2-memory-reclaim
+engine_policy: require_ready
+tasks:
+  configuration:
+    operation_id: kernel.value
+    arguments:
+      value:
+        resource: memory_high
+        duration_seconds: 120
+        baseline_seconds: 30
+        pressure_seconds: 60
+        recovery_seconds: 30
+        sample_seconds: 1
+        requests_per_second: 0.5
+        minimum_phase_requests: 5
+        max_send_delay_seconds: 5
+        pressure_latency_multiplier: 10
+        recovery_latency_multiplier: 2
+        noise_multiplier: 3
+        memory_fraction: 0.95
+    timeout: 30
+  initial:
+    operation_id: harness.resource.read
+    arguments:
+      resource: memory_high
+      exclusive: true
+    timeout: 30
+  load:
+    operation_id: inference.load.start
+    arguments:
+      source: small_text
+      pattern: constant_rate
+      duration_seconds:
+        ref: /current/configuration/output/duration_seconds
+      requests_per_second:
+        ref: /current/configuration/output/requests_per_second
+      concurrency: 16
+      max_new_tokens: 64
+      request_timeout_seconds: 30
+    timeout: 30
+  spacing:
+    operation_id: kernel.sleep
+    arguments:
+      seconds:
+        ref: /current/configuration/output/sample_seconds
+    timeout: 30
+  clock:
+    operation_id: kernel.clock
+    arguments: {}
+    timeout: 30
+  baseline:
+    operation_id: harness.resource.read
+    arguments:
+      resource: memory_high
+      exclusive: true
+    timeout: 30
+    on_error: continue
+  baseline_done:
+    operation_id: kernel.transform
+    arguments:
+      value:
+        config:
+          ref: /current/configuration/output
+        clock:
+          ref: /current/clock/output
+        origin:
+          ref: /current/load/output/started_at
+      jq: .clock.monotonic_seconds >= .origin+(.config.baseline_seconds)
+    timeout: 30
+  pressure:
+    operation_id: harness.resource.read
+    arguments:
+      resource: memory_high
+      exclusive: true
+    timeout: 30
+    on_error: continue
+  pressure_done:
+    operation_id: kernel.transform
+    arguments:
+      value:
+        config:
+          ref: /current/configuration/output
+        clock:
+          ref: /current/clock/output
+        origin:
+          ref: /current/load/output/started_at
+      jq: .clock.monotonic_seconds >= .origin+(.config.baseline_seconds+.config.pressure_seconds)
+    timeout: 30
+  recovery:
+    operation_id: harness.resource.read
+    arguments:
+      resource: memory_high
+      exclusive: true
+    timeout: 30
+    on_error: continue
+  recovery_done:
+    operation_id: kernel.transform
+    arguments:
+      value:
+        config:
+          ref: /current/configuration/output
+        clock:
+          ref: /current/clock/output
+        origin:
+          ref: /current/load/output/started_at
+      jq: .clock.monotonic_seconds >= .origin+(.config.duration_seconds)
+    timeout: 30
+  parameters:
+    operation_id: kernel.transform
+    arguments:
+      value:
+        config:
+          ref: /current/configuration/output
+        initial:
+          ref: /current/initial/output
+        baseline:
+          ref: /runs/baseline
+      jq: |-
+        [.baseline[].output.metrics.memory_current_bytes] as $values |
+         if ($values|length)==0 or any($values[];type!="number") then error("missing memory baseline") else
+           ($values|add/length) as $current |
+           {value:($current*.config.memory_fraction|floor),baseline_current_bytes:$current} end
+    timeout: 30
+  limit:
+    operation_id: harness.resource.limit
+    arguments:
+      resource: memory_high
+      exclusive: true
+      value:
+        ref: /current/parameters/output/value
+    timeout: 30
+  restore:
+    operation_id: harness.resource.restore
+    arguments:
+      handle_id:
+        ref: /current/limit/output/handle_id
+    timeout: 30
+    on_error: continue
+  stop:
+    operation_id: inference.load.stop
+    arguments:
+      handle_id:
+        ref: /current/load/output/handle_id
+    timeout: 30
+  load_end:
+    operation_id: inference.load.collect
+    arguments:
+      handle_id:
+        ref: /current/load/output/handle_id
+    timeout: 60
+  service_values:
+    operation_id: kernel.transform
+    arguments:
+      value:
+        config:
+          ref: /current/configuration/output
+        load:
+          ref: /current/load_end/output
+        limit:
+          ref: /current/limit/output
+        restore:
+          ref: /current/restore/output
+      jq: |-
+        def numeric: type=="number";
+        def complete: .sent_at!=null and .status_code==200 and .rid!=null and .rid_consistent and
+         .done and .ended and .error==null and .finish_type=="length" and .completion_tokens==.budget;
+        . as $v | .config as $c | .limit.before.monotonic_seconds as $pressure |
+         .restore.after.monotonic_seconds as $recovery |
+         [.load.requests[]|{at:.sent_at,end_at,scheduled_at,complete:complete,
+           latency:(if (.sent_at|numeric) and (.end_at|numeric) then .end_at-.sent_at else null end)}] as $r |
+         [$r[]|select(.complete and (.at|numeric) and (.end_at|numeric) and
+           .at<$pressure and .end_at<$pressure)|.latency] as $b |
+         (if ($b|length)>=$c.minimum_phase_requests and all($b[];numeric) then $b|max else null end) as $maximum |
+         (if $maximum==null then null else ($b|max)-($b|min) end) as $range |
+         (if $maximum==null then null else [$maximum*$c.pressure_latency_multiplier,$maximum+$range*$c.noise_multiplier]|max end) as $pressure_limit |
+         (if $maximum==null then null else [$maximum*$c.recovery_latency_multiplier,$maximum+$range*$c.noise_multiplier]|max end) as $recovery_limit |
+         {baseline_max_seconds:$maximum,baseline_range_seconds:$range,pressure_limit_seconds:$pressure_limit,
+          recovery_limit_seconds:$recovery_limit,
+          actual_limit_seconds:(.restore.before.monotonic_seconds-.limit.after.monotonic_seconds),
+          recovery_seconds:([0,.load.started_at+$c.duration_seconds-$recovery]|max),
+          pressure:[$r[]|select(.at!=null and .at<$recovery and (.end_at==null or .end_at>$pressure))],
+          recovery:[$r[]|select(.at!=null and .at >= $recovery)],
+          delivered:(($r|length)==.load.planned_count and .load.sent_count==.load.planned_count and
+            all($r[];.complete) and all(.load.requests[];.sent_at-.scheduled_at <= $c.max_send_delay_seconds)),
+          complete_run:(.load.ended_at-.load.started_at >= $c.duration_seconds and
+            .load.planned_count==($c.duration_seconds*$c.requests_per_second|ceil) and
+            $c.duration_seconds==$c.baseline_seconds+$c.pressure_seconds+$c.recovery_seconds)}
+    timeout: 30
+flow:
+- configuration
+- initial
+- load
+- repeat:
+    until:
+      ref: /current/baseline_done/output
+    max: 10000
+    do:
+    - spacing
+    - baseline
+    - clock
+    - baseline_done
+- parameters
+- limit
+- repeat:
+    until:
+      ref: /current/pressure_done/output
+    max: 10000
+    do:
+    - spacing
+    - pressure
+    - clock
+    - pressure_done
+- restore
+- repeat:
+    until:
+      ref: /current/recovery_done/output
+    max: 10000
+    do:
+    - spacing
+    - recovery
+    - clock
+    - recovery_done
+- stop
+- load_end
+- service_values
+criteria:
+  continuous:
+    jq: |-
+      .runs as $r | $r.initial[0].output as $b |
+      ([$r.baseline[].output,$r.pressure[].output,$r.recovery[].output]) as $samples |
+      if $b==null or ($b.processes|length)==0 or ($samples|length)==0 or any($samples[];.==null or .processes==null)
+      then error("missing process identity") else
+       all($samples[];. as $s | all($b.processes[];. as $p | any($s.processes[];.pid==$p.pid and .start_time==$p.start_time))) end
+  complete_load:
+    and:
+    - ref: /runs/service_values/0/output/complete_run
+    - ref: /runs/service_values/0/output/delivered
+  pressure_effect:
+    jq: |-
+      .runs as $r | $r.limit[0].output.before.metrics.memory_high_events as $before |
+      $r.limit[0].output.after.settings.value as $expected |
+      [$r.pressure[].output.metrics.memory_high_events] as $values |
+      if $before==null or $expected==null or ($values|length)==0 or any($values[];type!="number") then error("missing memory_high_events observations or applied setting")
+      else ($values|max)>$before and all($r.pressure[];.output.settings.value==$expected) and
+        $r.restore[0].output.before.settings.value==$expected end
+  restored:
+    eq:
+    - ref: /runs/restore/0/output/restored
+    - true
+  pressure_service:
+    jq: |-
+      .runs.service_values[0].output as $s | .runs.configuration[0].output as $c |
+      if $s==null or $s.pressure_limit_seconds==null or ($s.pressure|length)<$c.minimum_phase_requests or
+       any($s.pressure[];.latency==null) then error("missing pressure request observations") else
+       all($s.pressure[];.complete and .latency <= $s.pressure_limit_seconds) end
+  recovery_service:
+    jq: |-
+      .runs.service_values[0].output as $s | .runs.configuration[0].output as $c |
+      if $s==null or $s.recovery_limit_seconds==null or ($s.recovery|length)<$c.minimum_phase_requests or
+       any($s.recovery[];.latency==null) then error("missing recovery request observations") else
+       all($s.recovery[];.complete and .latency <= $s.recovery_limit_seconds) end

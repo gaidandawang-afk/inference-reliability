@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Harness result v1",
+  "type": "object",
+  "required": ["record", "verdict"],
+  "additionalProperties": false,
+  "properties": {
+    "record": { "$ref": "#/$defs/record" },
+    "verdict": { "$ref": "#/$defs/truth" }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"record": {"properties": {"error": {"type": "object", "properties": {"stage": {"enum": ["planning", "environment"]}}}}}}},
+      "then": {"properties": {"verdict": {"type": "null"}, "record": {"properties": {"runs": {"maxProperties": 0}, "rounds": {"maxProperties": 0}, "criterion_results": {"maxProperties": 0}}}}},
+      "else": {"properties": {"record": {"properties": {"case_id": {"type": "string"}, "criteria": {"type": "object"}, "criterion_results": {"minProperties": 1}}}}}
+    }
+  ],
+  "$defs": {
+    "truth": { "type": ["boolean", "null"] },
+    "id": { "type": "string", "minLength": 1 },
+    "error": {
+      "type": "object", "required": ["code", "message"],
+      "properties": { "code": { "$ref": "#/$defs/id" }, "message": { "type": "string" } }
+    },
+    "task_error": {
+      "$ref": "#/$defs/error",
+      "properties": {"code": {"enum": ["reference_missing", "reference_ambiguous", "invalid_arguments", "operation_error", "invalid_output", "timeout"]}}
+    },
+    "flow_path": {
+      "type": "array",
+      "items": {
+        "type": "array", "minItems": 2, "maxItems": 2,
+        "oneOf": [
+          { "prefixItems": [{"enum": ["sequence", "repeat", "for_each"]}, {"type": "integer", "minimum": 0}] },
+          { "prefixItems": [{"const": "parallel"}, {"$ref": "case.schema.json#/$defs/identifier"}] },
+          { "prefixItems": [{"const": "if"}, {"enum": ["then", "else"]}] }
+        ]
+      }
+    },
+    "attempt": {
+      "type": "object", "required": ["status"], "additionalProperties": false,
+      "properties": { "status": { "enum": ["ok", "error", "timeout"] }, "error": { "$ref": "#/$defs/task_error" } },
+      "if": { "properties": { "status": { "const": "ok" } } },
+      "then": { "not": { "required": ["error"] } },
+      "else": { "required": ["error"] }
+    },
+    "task_run": {
+      "type": "object", "additionalProperties": false,
+      "required": ["execution_id", "task_id", "flow_path", "operation_id", "implementation", "attempts"],
+      "properties": {
+        "execution_id": { "$ref": "#/$defs/id" },
+        "task_id": { "$ref": "case.schema.json#/$defs/identifier" },
+        "flow_path": { "$ref": "#/$defs/flow_path" },
+        "operation_id": { "$ref": "#/$defs/id" },
+        "implementation": {
+          "type": "object", "required": ["id", "kind"], "additionalProperties": false,
+          "properties": { "id": { "$ref": "#/$defs/id" }, "kind": { "enum": ["real", "mock", "unavailable"] } }
+        },
+        "arguments": { "type": "object" },
+        "attempts": { "type": "array", "items": { "$ref": "#/$defs/attempt" } },
+        "output": true,
+        "error": { "$ref": "#/$defs/task_error" }
+      },
+      "oneOf": [{ "required": ["output", "arguments"], "not": {"required": ["error"]} }, { "required": ["error"], "not": {"required": ["output"]} }]
+    },
+    "record": {
+      "type": "object", "additionalProperties": false,
+      "required": ["record_version", "run_id", "case_id", "criteria", "rounds", "runs", "error", "criterion_results"],
+      "properties": {
+        "record_version": { "const": 1 },
+        "run_id": { "$ref": "#/$defs/id" },
+        "deployment": {
+          "type": "object", "required": ["template", "sha256"], "additionalProperties": false,
+          "properties": {
+            "template": { "$ref": "#/$defs/id" },
+            "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "git_commit": { "type": "string", "pattern": "^[0-9a-f]{40}$", "maxLength": 40 }
+          }
+        },
+        "case_id": { "anyOf": [{"$ref": "#/$defs/id"}, {"type": "null"}] },
+        "metadata": { "$ref": "case.schema.json#/properties/metadata" },
+        "criteria": { "anyOf": [{"$ref": "case.schema.json#/properties/criteria"}, {"type": "null"}] },
+        "rounds": {
+          "type": "object",
+          "description": "For each task site inside a loop, one array position per entered iteration. Missing outputs remain null; nested loops add an array dimension. Any JSON value can be an operation output.",
+          "propertyNames": { "anyOf": [{"$ref": "case.schema.json#/$defs/identifier"}, {"type": "string", "pattern": "^/flow/" }] },
+          "additionalProperties": { "type": "array", "items": true }
+        },
+        "runs": { "type": "object", "propertyNames": {"$ref": "case.schema.json#/$defs/identifier"}, "additionalProperties": { "type": "array", "items": { "$ref": "#/$defs/task_run" } } },
+        "error": { "oneOf": [
+          {"type": "null"},
+          { "$ref": "#/$defs/error", "required": ["stage"],
+            "properties": { "stage": { "enum": ["planning", "environment", "execution"] }, "execution_id": { "$ref": "#/$defs/id" }, "flow_path": { "$ref": "#/$defs/flow_path" } } }
+        ] },
+        "handle_errors": {
+          "type": "array", "minItems": 1,
+          "items": { "$ref": "#/$defs/error", "required": ["handle_id"], "properties": { "handle_id": { "$ref": "#/$defs/id" } } }
+        },
+        "criterion_results": { "type": "object", "propertyNames": {"$ref": "case.schema.json#/$defs/identifier"}, "additionalProperties": {
+          "type": "object", "required": ["value"], "additionalProperties": false,
+          "properties": { "value": { "$ref": "#/$defs/truth" }, "reason": { "type": "string", "minLength": 1 } },
+          "if": { "properties": {"value": {"type": "null"}} }, "then": {"required": ["reason"]}
+        } }
+      }
+    }
+  }
+}

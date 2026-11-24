@@ -1,0 +1,10 @@
+schema_version: 1
+id: stop-with-missing-output
+engine_policy: require_ready
+tasks:
+  prior: {operation_id: fixture.read}
+  last: {operation_id: fixture.raise, on_error: stop}
+flow: [prior, last]
+criteria:
+  prior_ok: {eq: [{ref: /runs/prior/0/output}, 2]}
+  last_ok: {eq: [{ref: /runs/last/0/output}, 2]}

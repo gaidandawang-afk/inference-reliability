@@ -1,0 +1,6 @@
+* text=auto eol=lf
+validation/c3-stream/issue-6586/records/** -text
+validation/c3-stream/issue-6586/2026-11-19/** -text
+validation/c3-stream/native-tp2/2026-11-19/** -text
+validation/pressure-soak/2026-11-20/** -text
+validation/sustained-load/2026-11-22/** -text

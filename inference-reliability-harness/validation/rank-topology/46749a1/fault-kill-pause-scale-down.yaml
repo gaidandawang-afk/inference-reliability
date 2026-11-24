@@ -1,0 +1,117 @@
+schema_version: 1
+id: fault-kill-pause-scale-down
+engine_policy: isolated
+tasks:
+  count_before: &schedulers {operation_id: rank.schedulers}
+  layout: {operation_id: benchmark.rank_layout, arguments: {rows: {ref: /current/count_before/output/rows}}}
+  initial: {operation_id: ft.wait_topology, arguments: {states: {ref: /runs/layout/0/output/healthy}, wait_seconds: 120}}
+  baseline: &generate_item
+    operation_id: inference.generate
+    arguments: {dp_rank: {ref: /item}, text: &prompt "Count upward slowly, writing one integer per line.", max_new_tokens: 10, temperature: 0.0}
+  kill1: {operation_id: rank.kill_group, arguments: {dp_rank: {ref: /runs/layout/0/output/rounds/0/victim/dp_rank}}}
+  fault1: {operation_id: ft.wait_topology, arguments: {states: {ref: /runs/layout/0/output/rounds/0/incident}, wait_seconds: 120}}
+  count_fault1: *schedulers
+  paused:
+    operation_id: inference.generate
+    arguments: {dp_rank: {ref: /runs/layout/0/output/ranks/0}, text: *prompt, max_new_tokens: 10, temperature: 0.0}
+  submit: {operation_id: ft.submit_scale_down, arguments: {removed_dp_ranks: {ref: /runs/layout/0/output/rounds/0/removed}}}
+  final:
+    operation_id: ft.wait_topology
+    arguments: {states: {ref: /runs/layout/0/output/rounds/0/recovered}, request_id: {ref: /current/submit/output/request_id}, wait_seconds: 180}
+  count_final: *schedulers
+  rejected: *generate_item
+  survivor: *generate_item
+
+criteria:
+  enough_routes: &enough_routes
+    and:
+      - {ge: [{count: {ref: /runs/layout/0/output/ranks}}, 2]}
+      - {eq: [{ref: /runs/count_before/0/output/count}, {count: {ref: /runs/layout/0/output/rows}}]}
+      - {eq: [{ref: /runs/count_before/0/output/rows}, {ref: /runs/layout/0/output/rows}]}
+  initial_ready: &initial_ready
+    and:
+      - {eq: [{ref: /runs/initial/0/output/matched}, true]}
+      - {eq: [{ref: /runs/initial/0/output/states}, {ref: /runs/layout/0/output/healthy}]}
+  baseline_routed: &baseline_routed
+    jq: >-
+      .runs as $r | $r.layout[0].output.ranks as $ranks |
+      if ($ranks | type) != "array" or
+         ($r.baseline | length) != ($ranks | length) or any($r.baseline[]; has("output") | not) then null
+      else ([$r.baseline[].output.dp_rank] == $ranks and
+            all($r.baseline[].output; .status_code == 200 and (.output_ids | type) == "array" and (.output_ids | length) == 10)) end
+  first_fault: &fault_1
+    and:
+      - {eq: [{ref: /runs/kill1/0/output/dp_rank}, {ref: /runs/layout/0/output/rounds/0/victim/dp_rank}]}
+      - {eq: [{ref: /runs/kill1/0/output/rows}, {ref: /runs/layout/0/output/rounds/0/victim_rows}]}
+      - {eq: [{ref: /runs/kill1/0/output/signal}, SIGKILL]}
+      - {eq: [{ref: /runs/fault1/0/output/matched}, true]}
+      - {eq: [{ref: /runs/fault1/0/output/states}, {ref: /runs/layout/0/output/rounds/0/incident}]}
+      - {eq: [{ref: /runs/count_fault1/0/output/count}, {count: {ref: /runs/layout/0/output/rounds/0/remaining_rows}}]}
+      - jq: >-
+          .runs as $r | ($r.count_fault1[0].output.rows | map(.dp_rank)) == ($r.layout[0].output.rounds[0].remaining_rows | map(.dp_rank))
+  admission_paused: &admission_paused
+    and:
+      - {eq: [{ref: /runs/paused/0/output/status_code}, 503]}
+      - {eq: [{ref: /runs/paused/0/output/error_kind}, paused]}
+  control_accepted: &control_accepted
+    and:
+      - {eq: [{ref: /runs/submit/0/output/status_code}, 202]}
+      - {eq: [{ref: /runs/submit/0/output/acknowledged_request_id}, {ref: /runs/submit/0/output/request_id}]}
+  control_completed: &control_completed
+    and:
+      - {eq: [{ref: /runs/final/0/output/matched}, true]}
+      - {eq: [{ref: /runs/final/0/output/states}, {ref: /runs/layout/0/output/rounds/0/recovered}]}
+      - {eq: [{ref: /runs/final/0/output/last_ft_request_id}, {ref: /runs/submit/0/output/request_id}]}
+      - {eq: [{ref: /runs/final/0/output/ft_error}, null]}
+      - {eq: [{ref: /runs/count_final/0/output/count}, {count: {ref: /runs/layout/0/output/rounds/0/remaining_rows}}]}
+      - jq: >-
+          .runs as $r | ($r.count_final[0].output.rows | map(.dp_rank)) == ($r.layout[0].output.rounds[0].remaining_rows | map(.dp_rank))
+  removed_routes:
+    jq: >-
+      .runs as $r | $r.layout[0].output.rounds[0].removed as $removed |
+      if ($removed | type) != "array" or
+         ($r.rejected | length) != ($removed | length) or any($r.rejected[]; has("output") | not) then null
+      else ([$r.rejected[].output.error_dp_rank] == $removed and
+            all($r.rejected[].output; .status_code == 503 and .error_kind == "inactive_rank")) end
+  survivor_tokens:
+    jq: >-
+      .runs as $r | $r.layout[0].output.rounds[0].survivors as $survivors |
+      if ($survivors | type) != "array" or
+         ($r.survivor | length) != ($survivors | length) or any($r.survivor[]; has("output") | not) then null
+      else INDEX($r.baseline[]; .arguments.dp_rank) as $baseline |
+        [$r.survivor[] | .arguments.dp_rank as $rank | $baseline[$rank | tostring].output as $before |
+          if .output.status_code != 200 then false
+          elif $before.dp_rank != $rank or $before.status_code != 200 or ($before.output_ids | type) != "array" then null
+          else .output.output_ids == $before.output_ids end] as $checks |
+        if [$r.survivor[].output.dp_rank] != $survivors or ($checks | index(false)) != null then false
+        elif ($checks | index(null)) != null then null else true end
+      end
+
+flow:
+  - count_before
+  - layout
+  - if: *enough_routes
+    then:
+      - initial
+      - if: *initial_ready
+        then:
+          - for_each: {in: {ref: /runs/layout/0/output/ranks}, do: baseline}
+          - if: *baseline_routed
+            then:
+              - kill1
+              - fault1
+              - count_fault1
+              - if: *fault_1
+                then:
+                  - paused
+                  - if: *admission_paused
+                    then:
+                      - submit
+                      - if: *control_accepted
+                        then:
+                          - final
+                          - count_final
+                          - if: *control_completed
+                            then:
+                              - for_each: {in: {ref: /runs/layout/0/output/rounds/0/removed}, do: rejected}
+                              - for_each: {in: {ref: /runs/layout/0/output/rounds/0/survivors}, do: survivor}

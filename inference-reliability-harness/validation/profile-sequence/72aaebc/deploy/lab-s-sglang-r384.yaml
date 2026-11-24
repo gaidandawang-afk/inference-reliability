@@ -1,0 +1,49 @@
+adapter: linux
+engine_profile: sglang-ft-pause-r384
+launch:
+  container: sglang-ssh-nightly-cu13-20261010
+  endpoint: "http://{container_ip}:6341"
+  cwd: /data2/iws/projects/ft-rebase-20261109-gpu
+  env:
+    PYTHONPATH: /data2/iws/projects/ft-rebase-20261109-gpu/python:/data2/iws/deps/sglang-kernel/cu130-cp312-torch2.14.1/0.4.10:/data2/iws/tasks/mc-pg-drop-count-fix-20261103/runs/wheel-r1/output/verify-target:/data2/iws/deps/flashinfer-python/cu130-cp312-torch2.14.1/0.7.3
+    PYTHONNOUSERSITE: "1"
+    PYTHONDONTWRITEBYTECODE: "1"
+    # Preserve /proc/<pid>/environ when SGLang names its schedulers with setproctitle.
+    SPT_NOENV: "1"
+    CUDA_VISIBLE_DEVICES: "1,2,3,4"
+    MC_FORCE_TCP: "1"
+    MC_INTRANODE_NVLINK: "1"
+    NCCL_IB_DISABLE: "1"
+    SGLANG_HOST_IP: "127.0.0.1"
+    HOST_IP: "127.0.0.1"
+    SGLANG_JIT_DEEPGEMM_PRECOMPILE: "0"
+    SGLANG_OPT_USE_JIT_EP_ACTIVATION: "0"
+    SGLANG_FT_TP_SIZE: "4"
+    SGLANG_FT_DP_SIZE: "4"
+    SGLANG_FT_EP_SIZE: "4"
+    SGLANG_FT_CONTROL_PHASE_TIMEOUT_SEC: "120"
+    SGLANG_FT_CONTROL_WAIT_TIMEOUT_SEC: "180"
+    SGLANG_FT_PAUSE_TIMEOUT_SEC: "300"
+    SGLANG_FT_ELASTIC_EP_SCALE_TIMEOUT_SEC: "150"
+    SGLANG_FT_ELASTIC_EP_WAIT_TIMEOUT_SEC: "180"
+    SGLANG_ENABLE_TP_MEMORY_INBALANCE_CHECK: "false"
+    TORCHINDUCTOR_CACHE_DIR: /data2/iws/cache/torch/inductor
+    TRITON_CACHE_DIR: /data2/iws/cache/triton
+  argv: [
+    /opt/sglang/bin/python3, -u, -m, sglang.launch_server,
+    --model-path, /data1/models/Qwen3-30B-A3B-FP8, --host, 0.0.0.0, --port, "6341",
+    --dtype, auto, --load-format, auto, --tp-size, "4", --dp-size, "4",
+    --enable-dp-attention, --enable-dp-attention-local-control-broadcast, --enable-dp-lm-head,
+    --ep-size, "4", --moe-dense-tp-size, "1", --moe-a2a-backend, mooncake,
+    --enable-eplb, --eplb-algorithm, elasticity_aware, --ep-dispatch-algorithm, static,
+    --ep-num-redundant-experts, "384", --elastic-ep-backend, mooncake, --deepep-mode, low_latency,
+    --moe-runner-backend, deep_gemm, --attention-backend, triton, --sampling-backend, pytorch,
+    --mem-fraction-static, "0.45", --max-running-requests, "8", --max-total-tokens, "4096",
+    --context-length, "2048", --watchdog-timeout, "120", --disable-custom-all-reduce,
+    --random-seed, "468112651", --enable-deterministic-inference, --disable-overlap-schedule,
+    --disable-cuda-graph, --cuda-graph-backend-prefill, disabled, --skip-server-warmup,
+    --enable-fault-tolerance, --fault-tolerance-on-error-strategy, pause,
+    --fault-tolerance-timeout, "120", --fault-tolerance-pause-timeout, "300",
+    --elastic-ep-scale-timeout, "150"
+  ]
+ready: {path: /health, status_code: 200, timeout: 360}

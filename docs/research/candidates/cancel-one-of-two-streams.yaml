@@ -1,0 +1,99 @@
+# Portable client-visible case derived from SGLang's targeted abort test.
+# Research candidate. The external adapter must support the four stream operations.
+# Source Y02: sgl-project/sglang at 751fa99d7e9e, test/registered/scripted_runtime/test_scripted_runtime_core.py:358.
+schema_version: 1
+id: cancel-one-of-two-streams
+engine_policy: require_ready
+tasks:
+  keep:
+    operation_id: stream.start
+    arguments: {text: "Continue the list: 1, 2, 3,", max_new_tokens: 1024, ignore_eos: true}
+    timeout: 60
+  keep_active:
+    operation_id: stream.await_tokens
+    arguments: {handle_id: {ref: /current/keep/output/handle_id}, min_tokens: 8}
+    timeout: 90
+  keep_end:
+    operation_id: stream.collect
+    arguments: {handle_id: {ref: /current/keep/output/handle_id}}
+    timeout: 180
+  victim:
+    operation_id: stream.start
+    arguments: {text: "Continue the list: 1, 2, 3,", max_new_tokens: 1024, ignore_eos: true}
+    timeout: 60
+  victim_active:
+    operation_id: stream.await_tokens
+    arguments: {handle_id: {ref: /current/victim/output/handle_id}, min_tokens: 8}
+    timeout: 90
+  victim_end:
+    operation_id: stream.collect
+    arguments: {handle_id: {ref: /current/victim/output/handle_id}}
+    timeout: 30
+  cancel_victim:
+    operation_id: stream.abort
+    arguments: {rid: {ref: /current/victim/output/rid}}
+    timeout: 10
+
+criteria:
+  distinct_streams_opened: &opened
+    and:
+      - {ne: [{ref: /runs/keep/0/output/rid}, {ref: /runs/victim/0/output/rid}]}
+      - {eq: [{ref: /runs/keep/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/victim/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/keep/0/output/content_type}, text/event-stream]}
+      - {eq: [{ref: /runs/victim/0/output/content_type}, text/event-stream]}
+  keep_active_before_cancel: &keep_active
+    and:
+      - {eq: [{ref: /runs/keep_active/0/output/rid}, {ref: /runs/keep/0/output/rid}]}
+      - {eq: [{ref: /runs/keep_active/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/keep_active/0/output/error}, null]}
+      - {eq: [{ref: /runs/keep_active/0/output/finish_type}, null]}
+      - {eq: [{ref: /runs/keep_active/0/output/ended}, false]}
+      - {ge: [{ref: /runs/keep_active/0/output/completion_tokens}, 8]}
+      - {lt: [{ref: /runs/keep_active/0/output/completion_tokens}, 1024]}
+  victim_active_before_cancel: &victim_active
+    and:
+      - {eq: [{ref: /runs/victim_active/0/output/rid}, {ref: /runs/victim/0/output/rid}]}
+      - {eq: [{ref: /runs/victim_active/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/victim_active/0/output/error}, null]}
+      - {eq: [{ref: /runs/victim_active/0/output/finish_type}, null]}
+      - {eq: [{ref: /runs/victim_active/0/output/ended}, false]}
+      - {ge: [{ref: /runs/victim_active/0/output/completion_tokens}, 8]}
+      - {lt: [{ref: /runs/victim_active/0/output/completion_tokens}, 1024]}
+  cancel_acknowledged:
+    and:
+      - {eq: [{ref: /runs/cancel_victim/0/arguments/rid}, {ref: /runs/victim/0/output/rid}]}
+      - {eq: [{ref: /runs/cancel_victim/0/output/status_code}, 200]}
+  victim_terminal:
+    and:
+      - {eq: [{ref: /runs/victim_end/0/output/rid}, {ref: /runs/victim/0/output/rid}]}
+      - {eq: [{ref: /runs/victim_end/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/victim_end/0/output/error}, null]}
+      - {eq: [{ref: /runs/victim_end/0/output/done}, true]}
+      - {eq: [{ref: /runs/victim_end/0/output/finish_type}, abort]}
+      - {lt: [{ref: /runs/victim_end/0/output/completion_tokens}, 1024]}
+      - {ge: [{ref: /runs/victim_end/0/output/completion_tokens}, {ref: /runs/victim_active/0/output/completion_tokens}]}
+  keep_terminal:
+    and:
+      - {eq: [{ref: /runs/keep_end/0/output/rid}, {ref: /runs/keep/0/output/rid}]}
+      - {eq: [{ref: /runs/keep_end/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/keep_end/0/output/error}, null]}
+      - {eq: [{ref: /runs/keep_end/0/output/done}, true]}
+      - {eq: [{ref: /runs/keep_end/0/output/finish_type}, length]}
+      - {eq: [{ref: /runs/keep_end/0/output/completion_tokens}, 1024]}
+
+flow:
+  - parallel:
+      open_keep: {run: keep}
+      open_victim: {run: victim}
+  - if: *opened
+    then:
+      - parallel:
+          observe_keep: {run: keep_active}
+          observe_victim: {run: victim_active}
+      - if: {and: [*keep_active, *victim_active]}
+        then:
+          - cancel_victim
+          - parallel:
+              finish_keep: {run: keep_end}
+              finish_victim: {run: victim_end}

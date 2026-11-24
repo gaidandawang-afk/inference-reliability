@@ -1,0 +1,61 @@
+# 自然结束后按原 ID 提交不同输入与预算
+schema_version: 1
+id: c3-08-rid-reuse-after-length
+engine_policy: require_ready
+tasks:
+  old:
+    operation_id: stream.start
+    arguments: {text: "Continue the integer sequence: 1, 2, 3,", max_new_tokens: 11, ignore_eos: true}
+    timeout: 60
+  old_end:
+    operation_id: stream.collect
+    arguments: {handle_id: {ref: /current/old/output/handle_id}}
+    timeout: 180
+  new:
+    operation_id: harness.net.http_request
+    arguments:
+      method: POST
+      path: /generate
+      body:
+        text: "Continue the alphabet: A, B, C,"
+        rid: {ref: /current/old/output/rid}
+        sampling_params: {temperature: 0, max_new_tokens: 3, ignore_eos: true}
+    timeout: 120
+flow:
+  - old
+  - old_end
+  -
+    if:
+      and:
+        -
+          and:
+            - {eq: [{ref: /runs/old_end/0/output/rid}, {ref: /runs/old/0/output/rid}]}
+            - {eq: [{ref: /runs/old_end/0/output/rid_consistent}, true]}
+            - {eq: [{ref: /runs/old_end/0/output/done}, true]}
+            - {eq: [{ref: /runs/old_end/0/output/ended}, true]}
+            - {eq: [{ref: /runs/old_end/0/output/error}, null]}
+        - {eq: [{ref: /runs/old_end/0/output/finish_type}, length]}
+        - {eq: [{ref: /runs/old_end/0/output/completion_tokens}, 11]}
+    then:
+      - new
+criteria:
+  old_open:
+    and: [{eq: [{ref: /runs/old/0/output/status_code}, 200]}, {eq: [{ref: /runs/old/0/output/content_type}, text/event-stream]}]
+  old_complete:
+    and:
+      -
+        and:
+          - {eq: [{ref: /runs/old_end/0/output/rid}, {ref: /runs/old/0/output/rid}]}
+          - {eq: [{ref: /runs/old_end/0/output/rid_consistent}, true]}
+          - {eq: [{ref: /runs/old_end/0/output/done}, true]}
+          - {eq: [{ref: /runs/old_end/0/output/ended}, true]}
+          - {eq: [{ref: /runs/old_end/0/output/error}, null]}
+      - {eq: [{ref: /runs/old_end/0/output/finish_type}, length]}
+      - {eq: [{ref: /runs/old_end/0/output/completion_tokens}, 11]}
+  new_complete:
+    and:
+      - {eq: [{ref: /runs/new/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/new/0/output/body/meta_info/id}, {ref: /runs/old/0/output/rid}]}
+      - {eq: [{ref: /runs/new/0/output/body/meta_info/finish_reason/type}, length]}
+      - {eq: [{ref: /runs/new/0/output/body/meta_info/completion_tokens}, 3]}
+

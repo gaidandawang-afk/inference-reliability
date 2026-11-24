@@ -1,0 +1,91 @@
+# 短流先完成，随后取消仍在执行的长流
+schema_version: 1
+id: c3-11-short-finishes-before-long-abort
+engine_policy: require_ready
+tasks:
+  long:
+    operation_id: stream.start
+    arguments: {"text":"Continue the integer sequence: 1, 2, 3,","max_new_tokens":1024,"ignore_eos":true}
+    timeout: 60
+  long_live:
+    operation_id: stream.await_tokens
+    arguments: {"handle_id":{"ref":"/current/long/output/handle_id"},"min_tokens":8}
+    timeout: 90
+  short:
+    operation_id: stream.start
+    arguments: {"text":"Continue the alphabet: A, B, C,","max_new_tokens":4,"ignore_eos":true}
+    timeout: 60
+  short_end:
+    operation_id: stream.collect
+    arguments: {"handle_id":{"ref":"/current/short/output/handle_id"}}
+    timeout: 180
+  cancel:
+    operation_id: stream.abort
+    arguments: {"rid":{"ref":"/current/long/output/rid"}}
+    timeout: 15
+  long_end:
+    operation_id: stream.collect
+    arguments: {"handle_id":{"ref":"/current/long/output/handle_id"}}
+    timeout: 180
+flow:
+  - long
+  - long_live
+  - if:
+      and:
+        - {"eq":[{"ref":"/runs/long_live/0/output/rid_consistent"},true]}
+        - {"eq":[{"ref":"/runs/long_live/0/output/rid"},{"ref":"/runs/long/0/output/rid"}]}
+        - {"eq":[{"ref":"/runs/long_live/0/output/error"},null]}
+        - {"eq":[{"ref":"/runs/long_live/0/output/finish_type"},null]}
+        - {"eq":[{"ref":"/runs/long_live/0/output/ended"},false]}
+        - {"ge":[{"ref":"/runs/long_live/0/output/completion_tokens"},8]}
+        - {"lt":[{"ref":"/runs/long_live/0/output/completion_tokens"},1024]}
+    then:
+      - short
+      - short_end
+      - if:
+          and:
+            - {"eq":[{"ref":"/runs/short_end/0/output/rid"},{"ref":"/runs/short/0/output/rid"}]}
+            - {"eq":[{"ref":"/runs/short_end/0/output/rid_consistent"},true]}
+            - {"eq":[{"ref":"/runs/short_end/0/output/done"},true]}
+            - {"eq":[{"ref":"/runs/short_end/0/output/ended"},true]}
+            - {"eq":[{"ref":"/runs/short_end/0/output/error"},null]}
+            - {"eq":[{"ref":"/runs/short_end/0/output/finish_type"},"length"]}
+            - {"eq":[{"ref":"/runs/short_end/0/output/completion_tokens"},4]}
+        then: [cancel, long_end]
+criteria:
+  long_live_integrity:
+    and:
+      - {eq: [{ref: /runs/long_live/0/output/rid}, {ref: /runs/long/0/output/rid}]}
+      - {eq: [{ref: /runs/long_live/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/long_live/0/output/error}, null]}
+  long_open:
+    and:
+      - {"eq":[{"ref":"/runs/long/0/output/status_code"},200]}
+      - {"eq":[{"ref":"/runs/long/0/output/content_type"},"text/event-stream"]}
+  short_open:
+    and:
+      - {"eq":[{"ref":"/runs/short/0/output/status_code"},200]}
+      - {"eq":[{"ref":"/runs/short/0/output/content_type"},"text/event-stream"]}
+  short_complete:
+    and:
+      - {"eq":[{"ref":"/runs/short_end/0/output/rid"},{"ref":"/runs/short/0/output/rid"}]}
+      - {"eq":[{"ref":"/runs/short_end/0/output/rid_consistent"},true]}
+      - {"eq":[{"ref":"/runs/short_end/0/output/done"},true]}
+      - {"eq":[{"ref":"/runs/short_end/0/output/ended"},true]}
+      - {"eq":[{"ref":"/runs/short_end/0/output/error"},null]}
+      - {"eq":[{"ref":"/runs/short_end/0/output/finish_type"},"length"]}
+      - {"eq":[{"ref":"/runs/short_end/0/output/completion_tokens"},4]}
+  distinct_ids:
+    and:
+      - {"ne":[{"ref":"/runs/long/0/output/rid"},{"ref":"/runs/short/0/output/rid"}]}
+  cancel_ack: {"eq":[{"ref":"/runs/cancel/0/output/status_code"},200]}
+  long_terminal:
+    and:
+      - {"eq":[{"ref":"/runs/long_end/0/output/rid"},{"ref":"/runs/long/0/output/rid"}]}
+      - {"eq":[{"ref":"/runs/long_end/0/output/rid_consistent"},true]}
+      - {"eq":[{"ref":"/runs/long_end/0/output/done"},true]}
+      - {"eq":[{"ref":"/runs/long_end/0/output/ended"},true]}
+      - {"eq":[{"ref":"/runs/long_end/0/output/error"},null]}
+  abort_observed:
+    jq: >-
+      (.runs.long_end[0].output // error("no terminal observation")) as $e | if $e.finish_type == "length" and $e.completion_tokens == 1024 then error("natural finish won or cancellation had no effect; overlap unproven") else ($e.finish_type == "abort" and $e.completion_tokens >= .runs.long_live[0].output.completion_tokens and $e.completion_tokens < 1024) end

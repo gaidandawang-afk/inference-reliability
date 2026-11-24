@@ -1,0 +1,15 @@
+schema_version: 1
+id: topology-response-shape
+engine_policy: require_ready
+tasks:
+  status_reply:
+    operation_id: harness.net.http_request
+    arguments: {method: GET, path: /v1/fault_tolerance/status}
+flow: status_reply
+criteria:
+  http_ok: {eq: [{ref: /runs/status_reply/0/output/status_code}, 200]}
+  version: {eq: [{ref: /runs/status_reply/0/output/body/schema_version}, 1]}
+  complete_list:
+    eq:
+      - {count: {ref: /runs/status_reply/0/output/body/engines}}
+      - {ref: /runs/status_reply/0/output/body/total_engines}

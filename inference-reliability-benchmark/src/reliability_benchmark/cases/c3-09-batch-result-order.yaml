@@ -1,0 +1,50 @@
+# 一次批请求按输入位置归还各自的 ID 与预算
+schema_version: 1
+id: c3-09-batch-result-order
+engine_policy: require_ready
+tasks:
+  first:
+    operation_id: harness.net.http_request
+    arguments:
+      method: POST
+      path: /generate
+      body:
+        text: ["Continue the integer sequence: 1, 2, 3,", "Continue the alphabet: A, B, C,"]
+        rid: [c3-09-a, c3-09-b]
+        sampling_params: [{temperature: 0, max_new_tokens: 43, ignore_eos: true}, {temperature: 0, max_new_tokens: 3, ignore_eos: true}]
+    timeout: 120
+  reverse:
+    operation_id: harness.net.http_request
+    arguments:
+      method: POST
+      path: /generate
+      body:
+        text: ["Continue the integer sequence: 1, 2, 3,", "Continue the alphabet: A, B, C,"]
+        rid: [c3-09-c, c3-09-d]
+        sampling_params: [{temperature: 0, max_new_tokens: 3, ignore_eos: true}, {temperature: 0, max_new_tokens: 43, ignore_eos: true}]
+    timeout: 120
+flow:
+  - first
+  - reverse
+criteria:
+  first_ordered:
+    and:
+      - {eq: [{ref: /runs/first/0/output/status_code}, 200]}
+      - {eq: [{count: {ref: /runs/first/0/output/body}}, 2]}
+      - {eq: [{ref: /runs/first/0/output/body/0/meta_info/id}, c3-09-a]}
+      - {eq: [{ref: /runs/first/0/output/body/0/meta_info/completion_tokens}, 43]}
+      - {eq: [{ref: /runs/first/0/output/body/0/meta_info/finish_reason/type}, length]}
+      - {eq: [{ref: /runs/first/0/output/body/1/meta_info/id}, c3-09-b]}
+      - {eq: [{ref: /runs/first/0/output/body/1/meta_info/completion_tokens}, 3]}
+      - {eq: [{ref: /runs/first/0/output/body/1/meta_info/finish_reason/type}, length]}
+  reverse_ordered:
+    and:
+      - {eq: [{ref: /runs/reverse/0/output/status_code}, 200]}
+      - {eq: [{count: {ref: /runs/reverse/0/output/body}}, 2]}
+      - {eq: [{ref: /runs/reverse/0/output/body/0/meta_info/id}, c3-09-c]}
+      - {eq: [{ref: /runs/reverse/0/output/body/0/meta_info/completion_tokens}, 3]}
+      - {eq: [{ref: /runs/reverse/0/output/body/0/meta_info/finish_reason/type}, length]}
+      - {eq: [{ref: /runs/reverse/0/output/body/1/meta_info/id}, c3-09-d]}
+      - {eq: [{ref: /runs/reverse/0/output/body/1/meta_info/completion_tokens}, 43]}
+      - {eq: [{ref: /runs/reverse/0/output/body/1/meta_info/finish_reason/type}, length]}
+

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1007" viewBox="0 0 1120 1007" role="img" aria-labelledby="title desc"><title id="title">一次任务调度、尝试与结果归档</title><desc id="desc">_Executor.task 根据 _Scope 解析实参，以 retries 控制对 _Executor.attempt 的调用。每次尝试用独立的 RunContext 调用 op.handler。task 写入 attempts，调用 scope.publish 并按 on_error 决定是否停止派发。</desc>
+<defs><marker id="call" viewBox="0 0 12 10" markerWidth="8" markerHeight="7" refX="11" refY="5" orient="auto"><path d="M0,0 L11,5 L0,10 Z" fill="#15655f"/></marker><marker id="back" viewBox="0 0 12 10" markerWidth="9" markerHeight="7" refX="11" refY="5" orient="auto"><path d="M1,0 L11,5 L1,10" fill="none" stroke="#526778" stroke-width="1.7"/></marker></defs>
+<style>
+ text{font:16px 'Segoe UI','Microsoft YaHei',sans-serif;fill:#182f41}
+ .title{font-size:23px;font-weight:650}.part{font:600 17px Consolas,'Microsoft YaHei',monospace;fill:#113d3d}
+ .cap{font-size:16px;paint-order:stroke;stroke:#fff;stroke-width:6;stroke-linejoin:round}
+ .small{font-size:14px;fill:#405968;paint-order:stroke;stroke:#fff;stroke-width:5}
+ .mono{font:16px Consolas,'Microsoft YaHei',monospace;paint-order:stroke;stroke:#fff;stroke-width:5}
+ .guard{font:600 15px 'Segoe UI','Microsoft YaHei',sans-serif;fill:#2e4f59;paint-order:stroke;stroke:#fff;stroke-width:5}
+ .tag{font:600 15px Consolas,monospace;fill:#254752}
+ .lifeline{stroke:#b8c6c8;stroke-width:1.2;stroke-dasharray:6 5}
+ .a{fill:none;stroke:#15655f;stroke-width:1.8;marker-end:url(#call)}
+ .r{fill:none;stroke:#526778;stroke-width:1.6;stroke-dasharray:6 4;marker-end:url(#back)}
+ .frame{fill:none;stroke:#80969e;stroke-width:1.15}
+ .branch{stroke:#80969e;stroke-dasharray:6 4;stroke-width:1}
+</style><rect width="100%" height="100%" fill="#fff"/>
+<text x="22" y="29" text-anchor="start" class="title">一次 Task 调度、调用与记录</text><path class="lifeline" d="M133 81V984"/><rect x="44" y="45" width="178" height="36" rx="3" fill="#e8f3ef" stroke="#638980"/><text x="133" y="69" text-anchor="middle" class="part">_Executor.task</text>
+<path class="lifeline" d="M414 81V984"/><rect x="325" y="45" width="178" height="36" rx="3" fill="#e8f3ef" stroke="#638980"/><text x="414" y="69" text-anchor="middle" class="part">_Scope</text>
+<path class="lifeline" d="M686 81V984"/><rect x="597" y="45" width="178" height="36" rx="3" fill="#e8f3ef" stroke="#638980"/><text x="686" y="69" text-anchor="middle" class="part">_Executor.attempt</text>
+<path class="lifeline" d="M980 81V984"/><rect x="891" y="45" width="178" height="36" rx="3" fill="#e8f3ef" stroke="#638980"/><text x="980" y="69" text-anchor="middle" class="part">op.handler</text>
+<rect x="129" y="102" width="8" height="866" fill="#dcece7" stroke="#5d8a7f"/>
+<text x="155" y="117" text-anchor="start" class="cap">取得本次的 flow_path，分配 execution_id</text><path class="a" d="M137 168H414"/><text x="275.5" y="161" text-anchor="middle" class="cap">读取当前可见的前序输出</text>
+<path class="r" d="M414 213H137"/><text x="275.5" y="206" text-anchor="middle" class="cap">参数引用所需的值</text>
+<text x="154" y="247" text-anchor="start" class="small">解析参数引用，按 op.input_schema 验证完整实参</text><rect x="23" y="274" width="1070" height="462" class="frame"/><path d="M23 274 h56 v13 l-9 9 h-47z" fill="#e7f0ef" stroke="#80969e"/><text x="31" y="290" text-anchor="start" class="tag">alt</text><text x="92" y="291" text-anchor="start" class="guard">[实参通过校验]</text>
+<rect x="70" y="319" width="994" height="288" class="frame"/><path d="M70 319 h63 v13 l-9 9 h-54z" fill="#e7f0ef" stroke="#80969e"/><text x="78" y="335" text-anchor="start" class="tag">loop</text><text x="149" y="336" text-anchor="start" class="guard">[首次尝试，或失败后仍有重试次数]</text>
+<rect x="682" y="365" width="8" height="151" fill="#dcece7" stroke="#5d8a7f"/>
+<path class="a" d="M137 371H682"/><text x="409.5" y="364" text-anchor="middle" class="mono">attempt(op, arguments, timeout, attempt_id)</text>
+<rect x="976" y="399" width="8" height="56" fill="#dcece7" stroke="#5d8a7f"/>
+<path class="a" d="M690 405H976"/><text x="833" y="398" text-anchor="middle" class="mono">[handler 已绑定] op.handler(arguments, ctx)</text>
+<path class="r" d="M976 453H690"/><text x="833" y="446" text-anchor="middle" class="cap">output 或调用错误</text>
+<text x="705" y="484" text-anchor="start" class="small">检查期限与 op.output_schema</text><path class="r" d="M682 511H137"/><text x="409.5" y="504" text-anchor="middle" class="cap">返回 (value, error)</text>
+<text x="155" y="558" text-anchor="start" class="cap">向 attempts 追加本次状态。成功时保存 output 并退出重试。</text>
+<text x="155" y="633" text-anchor="start" class="small">若尝试耗尽，将最后一次错误保存为任务的 error。</text>
+<path class="branch" d="M23 655H1093"/><text x="38" y="682" text-anchor="start" class="guard">[实参解析或校验失败]</text><text x="165" y="710" text-anchor="start" class="cap">保存错误，本次 TaskRun 的 attempts 为空。</text><path class="a" d="M137 778H414"/><text x="275.5" y="771" text-anchor="middle" class="mono">scope.publish(run)</text>
+<rect x="23" y="808" width="1070" height="160" class="frame"/><path d="M23 808 h56 v13 l-9 9 h-47z" fill="#e7f0ef" stroke="#80969e"/><text x="31" y="824" text-anchor="start" class="tag">alt</text><text x="92" y="825" text-anchor="start" class="guard">[TaskRun 成功，或失败且 on_error = continue]</text>
+<text x="154" y="865" text-anchor="start" class="cap">返回流程调用处，按 flow 选择后继。</text><path class="branch" d="M23 888H1093"/><text x="38" y="914" text-anchor="start" class="guard">[TaskRun 失败且 on_error = stop]</text><text x="154" y="945" text-anchor="start" class="cap">stop 保存本次 execution_id。后续 walk 停止派发，正在调度的任务继续收束。</text></svg>

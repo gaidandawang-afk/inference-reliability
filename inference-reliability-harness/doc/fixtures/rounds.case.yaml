@@ -1,0 +1,19 @@
+schema_version: 1
+id: sample-by-round
+engine_policy: require_ready
+tasks:
+  gate: {operation_id: fixture.gate}
+  sample: {operation_id: fixture.sample_gb}
+flow:
+  repeat:
+    count: 3
+    do:
+      - gate
+      - if: {ref: /current/gate/output}
+        then: sample
+criteria:
+  round_count: {eq: [{count: {ref: /rounds/sample}}, 3]}
+  first_empty: {eq: [{ref: /rounds/sample/0}, null]}
+  second_gb: {eq: [{ref: /rounds/sample/1}, 6]}
+  third_gb: {eq: [{ref: /rounds/sample/2}, 8]}
+  sample_dispatches: {eq: [{count: {ref: /runs/sample}}, 2]}

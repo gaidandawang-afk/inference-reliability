@@ -1,0 +1,166 @@
+# Qwen3-30B-A3B-FP8 · D4/T4/E4 · 128 redundant experts · deterministic generation.
+# Source: server_tool e20bee713087cb901047ba07f7345483f9e938a1, see doc/cases.md.
+schema_version: 1
+id: fault-kill-pause-double-scale-down
+engine_profile: sglang-ft-pause-r128
+engine_policy: isolated
+tasks:
+  references:
+    operation_id: kernel.value
+    arguments:
+      value:
+        dp0:
+          id: qwen-fp8-d4t4e4-count10-no-overlap-rank0-r128
+          sequences: &sequences
+            - [3197, 279, 1372, 374, 74916, 553, 220, 18, 11, 3270]
+            - [3197, 498, 5545, 220, 16, 15, 15, 11, 2936, 13]
+        dp3:
+          id: qwen-fp8-d4t4e4-count10-no-overlap-rank3-r128
+          sequences: *sequences
+  initial: {operation_id: ft.wait_topology, arguments: {states: {"0": healthy, "1": healthy, "2": healthy, "3": healthy}, wait_seconds: 120}}
+  count_before: &schedulers {operation_id: rank.schedulers}
+  base0: &generate0
+    operation_id: inference.generate
+    arguments: {dp_rank: 0, text: &prompt "Count upward slowly, writing one integer per line.", max_new_tokens: 10, temperature: 0.0}
+  base1: &generate1
+    operation_id: inference.generate
+    arguments: {dp_rank: 1, text: *prompt, max_new_tokens: 10, temperature: 0.0}
+  base2: &generate2
+    operation_id: inference.generate
+    arguments: {dp_rank: 2, text: *prompt, max_new_tokens: 10, temperature: 0.0}
+  base3: &generate3
+    operation_id: inference.generate
+    arguments: {dp_rank: 3, text: *prompt, max_new_tokens: 10, temperature: 0.0}
+  kill1: {operation_id: rank.kill, arguments: {dp_rank: 1}}
+  fault1: {operation_id: ft.wait_topology, arguments: {states: {"0": unhealthy, "1": dead, "2": unhealthy, "3": unhealthy}, wait_seconds: 120}}
+  count_fault1: *schedulers
+  kill2: {operation_id: rank.kill, arguments: {dp_rank: 2}}
+  fault2: {operation_id: ft.wait_topology, arguments: {states: {"0": unhealthy, "1": dead, "2": dead, "3": unhealthy}, wait_seconds: 120}}
+  count_fault2: *schedulers
+  paused: *generate0
+  submit: {operation_id: ft.submit_scale_down, arguments: {removed_dp_ranks: [1, 2]}}
+  final: {operation_id: ft.wait_topology, arguments: {states: {"0": healthy, "1": dead, "2": dead, "3": healthy}, request_id: {ref: /current/submit/output/request_id}, wait_seconds: 180}}
+  count_final: *schedulers
+  rejected1: *generate1
+  rejected2: *generate2
+  survivor0: *generate0
+  survivor3: *generate3
+
+criteria:
+  initial_ready: &initial_ready
+    and:
+      - {eq: [{ref: /runs/initial/0/output/matched}, true]}
+      - {eq: [{ref: /runs/initial/0/output/states}, {ref: /runs/initial/0/arguments/states}]}
+      - {eq: [{ref: /runs/initial/0/output/body/schema_version}, 1]}
+      - {eq: [{ref: /runs/initial/0/output/body/total_engines}, 4]}
+      - {eq: [{ref: /runs/count_before/0/output/count}, 4]}
+      - {eq: [{ref: /runs/count_before/0/output/rows/0/dp_rank}, 0]}
+      - {eq: [{ref: /runs/count_before/0/output/rows/1/dp_rank}, 1]}
+      - {eq: [{ref: /runs/count_before/0/output/rows/2/dp_rank}, 2]}
+      - {eq: [{ref: /runs/count_before/0/output/rows/3/dp_rank}, 3]}
+  baseline_routed: &baseline_routed
+    and:
+      - {and: [{eq: [{ref: /runs/base0/0/output/status_code}, 200]}, {eq: [{ref: /runs/base0/0/output/body/meta_info/dp_rank}, 0]}]}
+      - {eq: [{count: {ref: /runs/base0/0/output/body/output_ids}}, 10]}
+      - {and: [{eq: [{ref: /runs/base1/0/output/status_code}, 200]}, {eq: [{ref: /runs/base1/0/output/body/meta_info/dp_rank}, 1]}]}
+      - {eq: [{count: {ref: /runs/base1/0/output/body/output_ids}}, 10]}
+      - {and: [{eq: [{ref: /runs/base2/0/output/status_code}, 200]}, {eq: [{ref: /runs/base2/0/output/body/meta_info/dp_rank}, 2]}]}
+      - {eq: [{count: {ref: /runs/base2/0/output/body/output_ids}}, 10]}
+      - {and: [{eq: [{ref: /runs/base3/0/output/status_code}, 200]}, {eq: [{ref: /runs/base3/0/output/body/meta_info/dp_rank}, 3]}]}
+      - {eq: [{count: {ref: /runs/base3/0/output/body/output_ids}}, 10]}
+  first_fault: &first_fault
+    and:
+      - {eq: [{ref: /runs/fault1/0/output/matched}, true]}
+      - {eq: [{ref: /runs/fault1/0/output/states}, {ref: /runs/fault1/0/arguments/states}]}
+      - {eq: [{ref: /runs/fault1/0/output/body/schema_version}, 1]}
+      - {eq: [{ref: /runs/fault1/0/output/body/total_engines}, 4]}
+      - {eq: [{ref: /runs/count_fault1/0/output/count}, 3]}
+      - {eq: [{ref: /runs/kill1/0/output/dp_rank}, 1]}
+      - {eq: [{ref: /runs/kill1/0/output/signal}, SIGKILL]}
+      - {eq: [{ref: /runs/count_fault1/0/output/rows/0/dp_rank}, 0]}
+      - {eq: [{ref: /runs/count_fault1/0/output/rows/1/dp_rank}, 2]}
+      - {eq: [{ref: /runs/count_fault1/0/output/rows/2/dp_rank}, 3]}
+  second_fault: &second_fault
+    and:
+      - {eq: [{ref: /runs/fault2/0/output/matched}, true]}
+      - {eq: [{ref: /runs/fault2/0/output/states}, {ref: /runs/fault2/0/arguments/states}]}
+      - {eq: [{ref: /runs/fault2/0/output/body/schema_version}, 1]}
+      - {eq: [{ref: /runs/fault2/0/output/body/total_engines}, 4]}
+      - {eq: [{ref: /runs/count_fault2/0/output/count}, 2]}
+      - {eq: [{ref: /runs/kill2/0/output/dp_rank}, 2]}
+      - {eq: [{ref: /runs/kill2/0/output/signal}, SIGKILL]}
+      - {eq: [{ref: /runs/count_fault2/0/output/rows/0/dp_rank}, 0]}
+      - {eq: [{ref: /runs/count_fault2/0/output/rows/1/dp_rank}, 3]}
+  admission_paused: &admission_paused
+    and:
+      - {eq: [{ref: /runs/paused/0/output/status_code}, 503]}
+      - {eq: [{ref: /runs/paused/0/output/error_reason}, fault_tolerance_paused]}
+  control_accepted: &control_accepted
+    and:
+      - {eq: [{ref: /runs/submit/0/output/status_code}, 202]}
+      - {eq: [{ref: /runs/submit/0/output/body/request_id}, {ref: /runs/submit/0/output/request_id}]}
+      - {eq: [{ref: /runs/submit/0/output/body/message}, "Request accepted; poll /v1/fault_tolerance/status for updates."]}
+  control_completed: &control_completed
+    and:
+      - {eq: [{ref: /runs/final/0/output/matched}, true]}
+      - {eq: [{ref: /runs/final/0/output/states}, {ref: /runs/final/0/arguments/states}]}
+      - {eq: [{ref: /runs/final/0/output/body/schema_version}, 1]}
+      - {eq: [{ref: /runs/final/0/output/body/total_engines}, 4]}
+      - {eq: [{ref: /runs/count_final/0/output/count}, 2]}
+      - {eq: [{ref: /runs/count_final/0/output/rows/0/dp_rank}, 0]}
+      - {eq: [{ref: /runs/count_final/0/output/rows/1/dp_rank}, 3]}
+      - {eq: [{ref: /runs/final/0/output/last_ft_request_id}, {ref: /runs/submit/0/output/request_id}]}
+      - {eq: [{ref: /runs/final/0/output/ft_error}, null]}
+  removed_route_1: &removed_route_1
+    and:
+      - {eq: [{ref: /runs/rejected1/0/output/status_code}, 503]}
+      - {eq: [{ref: /runs/rejected1/0/output/error_reason}, "routed_dp_rank=1 is not active"]}
+  removed_route_2: &removed_route_2
+    and:
+      - {eq: [{ref: /runs/rejected2/0/output/status_code}, 503]}
+      - {eq: [{ref: /runs/rejected2/0/output/error_reason}, "routed_dp_rank=2 is not active"]}
+  survivor_0: &survivor_0
+    and:
+      - {and: [{eq: [{ref: /runs/survivor0/0/output/status_code}, 200]}, {eq: [{ref: /runs/survivor0/0/output/body/meta_info/dp_rank}, 0]}]}
+      - {or: [{eq: [{ref: /runs/survivor0/0/output/body/output_ids}, {ref: /runs/references/0/output/dp0/sequences/0}]}, {eq: [{ref: /runs/survivor0/0/output/body/output_ids}, {ref: /runs/references/0/output/dp0/sequences/1}]}]}
+  survivor_3: &survivor_3
+    and:
+      - {and: [{eq: [{ref: /runs/survivor3/0/output/status_code}, 200]}, {eq: [{ref: /runs/survivor3/0/output/body/meta_info/dp_rank}, 3]}]}
+      - {or: [{eq: [{ref: /runs/survivor3/0/output/body/output_ids}, {ref: /runs/references/0/output/dp3/sequences/0}]}, {eq: [{ref: /runs/survivor3/0/output/body/output_ids}, {ref: /runs/references/0/output/dp3/sequences/1}]}]}
+
+flow:
+  - references
+  - initial
+  - count_before
+  - if: *initial_ready
+    then:
+      - base0
+      - base1
+      - base2
+      - base3
+      - if: *baseline_routed
+        then:
+          - kill1
+          - fault1
+          - count_fault1
+          - if: *first_fault
+            then:
+              - kill2
+              - fault2
+              - count_fault2
+              - if: *second_fault
+                then:
+                  - paused
+                  - if: *admission_paused
+                    then:
+                      - submit
+                      - if: *control_accepted
+                        then:
+                          - final
+                          - count_final
+                          - if: *control_completed
+                            then:
+                              - rejected1
+                              - rejected2
+                              - survivor0
+                              - survivor3

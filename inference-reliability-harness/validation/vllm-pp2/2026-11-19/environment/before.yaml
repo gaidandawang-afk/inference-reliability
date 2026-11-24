@@ -1,0 +1,43 @@
+adapter: linux
+operation_adapter: vllm
+launch:
+  container: reliability-vllm-6587
+  endpoint: http://127.0.0.1:6357
+  git_commit: 7bd82002ae0e7ee8c4e5da0d43cfe0fd85372b4a
+  cwd: /opt/vllm-revisions/{git_commit}
+  env:
+    PYTHONPATH: /opt/vllm-revisions/{git_commit}
+    PYTHONDONTWRITEBYTECODE: '1'
+    SPT_NOENV: '1'
+    CUDA_VISIBLE_DEVICES: 4,5
+    RAY_DEDUP_LOGS: '0'
+  argv:
+  - python3
+  - -m
+  - vllm.entrypoints.openai.api_server
+  - --model
+  - /model
+  - --served-model-name
+  - meta-llama/Meta-Llama-3-8B
+  - --host
+  - 0.0.0.0
+  - --port
+  - '6357'
+  - --distributed-executor-backend
+  - ray
+  - --tensor-parallel-size
+  - '1'
+  - --pipeline-parallel-size
+  - '2'
+  - --dtype
+  - half
+  - --max-model-len
+  - '2048'
+  - --gpu-memory-utilization
+  - '0.4'
+  - --chat-template
+  - examples/template_chatml.jinja
+ready:
+  path: /health
+  status_code: 200
+  timeout: 600

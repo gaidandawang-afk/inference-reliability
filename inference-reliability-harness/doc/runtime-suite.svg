@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1110 556" role="img" aria-labelledby="title description">
+  <title id="title">同一部署模板上的四次提交与三个进程组</title>
+  <desc id="description">部署模板 T 在首例前载入。前两例在进程组 P1 复用，第三例隔离使用 P2，即使判据为假，第四例仍按 T 启动 P3，最终释放 P3。P1 到 P3 的实际进程组号随运行记录保存。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10" fill="none" stroke="#164e57" stroke-width="1.7"/></marker>
+    <style>text{font-family:'Microsoft YaHei','Noto Sans CJK SC',sans-serif;fill:#152d37} .title{font-size:25px;font-weight:650}.note{font-size:15px;fill:#475f69}.h{font-size:16px;font-weight:650}.mono{font:15px Consolas,monospace}.time{font:14px Consolas,monospace;fill:#506872}.life{stroke:#8ba4a8;stroke-dasharray:4 5}.active{fill:#c9e4dc;stroke:#336e62}.edge{stroke:#164e57;stroke-width:1.6;marker-end:url(#arrow)}.end{stroke:#285852;stroke-width:2.2}.rule{stroke:#c5d5d6}.outcome{font:15px Consolas,monospace;fill:#234851}</style>
+  </defs>
+  <rect width="1110" height="556" fill="white"/>
+  <text x="24" y="42" class="title">同一部署上的复用、隔离与重启</text>
+  <text x="25" y="69" class="note">受管服务的一条示例轨迹。时间向下，P1–P3 表示不同 PGID，T 为会话开始时读入的模板。</text>
+  <path d="M25 90H1084" class="rule"/>
+  <text x="26" y="120" class="h">时刻</text><text x="115" y="120" class="h">提交或环境动作</text>
+  <text x="535" y="120" class="h" text-anchor="middle">P1</text><text x="635" y="120" class="h" text-anchor="middle">P2</text><text x="735" y="120" class="h" text-anchor="middle">P3</text>
+  <text x="808" y="120" class="h">会话及本例留下的事实</text>
+  <path d="M535 135V475M635 135V475M735 135V475" class="life"/>
+  <rect x="529" y="156" width="12" height="107" rx="1" class="active"/>
+  <rect x="629" y="272" width="12" height="77" rx="1" class="active"/>
+  <rect x="729" y="357" width="12" height="82" rx="1" class="active"/>
+  <g class="time"><text x="26" y="162">start</text><text x="26" y="197">01</text><text x="26" y="233">02</text><text x="26" y="276">replace</text><text x="26" y="317">03</text><text x="26" y="360">replace</text><text x="26" y="400">04</text><text x="26" y="443">close</text></g>
+  <g class="mono"><text x="115" y="162">initialize(T)</text><text x="115" y="197">require_ready</text><text x="115" y="233">require_ready</text><text x="115" y="276">release(P1), start(T)</text><text x="115" y="317">isolated</text><text x="115" y="360">release(P2), start(T)</text><text x="115" y="400">require_ready</text><text x="115" y="443">release(P3)</text></g>
+  <path d="M340 157H526" class="edge"/>
+  <path d="M340 192H526" class="edge"/>
+  <path d="M340 228H526" class="edge"/>
+  <path d="M340 272H626" class="edge"/>
+  <path d="M340 312H626" class="edge"/>
+  <path d="M340 357H726" class="edge"/>
+  <path d="M340 395H726" class="edge"/>
+  <path d="M529 259l12 12m0 -12l-12 12M629 345l12 12m0 -12l-12 12M729 435l12 12m0 -12l-12 12" class="end"/>
+  <g class="outcome"><text x="808" y="162">deployment.sha256 = hash(T)</text><text x="808" y="197">runs[0].pgid = P1</text><text x="808" y="233">runs[1].pgid = P1</text><text x="808" y="317">runs[2].verdict = false</text><text x="808" y="400">runs[3].pgid = P3</text><text x="808" y="443">release.remaining = 0</text></g>
+  <path d="M25 477H1084" class="rule"/>
+  <text x="25" y="507" class="note">第 03 例需要一个全新实例，使用 P2。第 04 例虽可共享就绪实例，仍须取得 P3，因为 P2 已由第 03 例独占。</text>
+  <text x="25" y="533" class="note">每次 start 都使用内存中的同一组 launch 参数。四个独立的 run_id 将各自的操作输出与判据相连。</text>
+</svg>

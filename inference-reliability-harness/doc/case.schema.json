@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Benchmark case.yaml v1",
+  "type": "object",
+  "required": ["schema_version", "id", "engine_policy", "tasks", "flow", "criteria"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "id": { "type": "string", "minLength": 1 },
+    "metadata": { "type": "object", "description": "Caller-owned data preserved in the result without interpretation by the Harness." },
+    "engine_policy": { "enum": ["require_ready", "restart", "isolated"] },
+    "tasks": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/identifier" },
+      "additionalProperties": { "$ref": "#/$defs/task" }
+    },
+    "flow": { "$ref": "#/$defs/flow" },
+    "criteria": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/identifier" },
+      "additionalProperties": { "$ref": "#/$defs/booleanExpression" }
+    }
+  },
+  "$defs": {
+    "identifier": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+    "task": {
+      "type": "object",
+      "required": ["operation_id"],
+      "additionalProperties": false,
+      "properties": {
+        "operation_id": { "type": "string", "minLength": 1 },
+        "arguments": {
+          "description": "Map of literal parameter names to values. Only a value object containing ref is a reference placeholder.",
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/argument" },
+          "default": {}
+        },
+        "timeout": { "type": "number", "exclusiveMinimum": 0, "description": "Seconds per attempt." },
+        "retries": { "type": "integer", "minimum": 0, "default": 0 },
+        "on_error": { "enum": ["stop", "continue"], "default": "stop" }
+      }
+    },
+    "reference": {
+      "type": "object",
+      "required": ["ref"],
+      "additionalProperties": false,
+      "properties": {
+        "ref": { "type": "string", "pattern": "^(/([^~/]|~[01])*)+$" }
+      }
+    },
+    "scalar": { "type": ["string", "number", "boolean", "null"] },
+    "argument": {
+      "oneOf": [
+        { "$ref": "#/$defs/scalar" },
+        { "$ref": "#/$defs/reference" },
+        { "type": "array", "items": { "$ref": "#/$defs/argument" } },
+        {
+          "type": "object",
+          "not": { "required": ["ref"] },
+          "additionalProperties": { "$ref": "#/$defs/argument" }
+        }
+      ]
+    },
+    "flow": {
+      "oneOf": [
+        { "$ref": "#/$defs/identifier" },
+        { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/flow" } },
+        {
+          "type": "object",
+          "required": ["parallel"],
+          "additionalProperties": false,
+          "properties": {
+            "parallel": {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": { "$ref": "#/$defs/identifier" },
+              "additionalProperties": { "$ref": "#/$defs/branch" }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["if", "then"],
+          "additionalProperties": false,
+          "properties": {
+            "if": { "$ref": "#/$defs/booleanExpression" },
+            "then": { "$ref": "#/$defs/flow" },
+            "else": { "$ref": "#/$defs/flow" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["repeat"],
+          "additionalProperties": false,
+          "properties": { "repeat": { "$ref": "#/$defs/repetition" } }
+        },
+        {
+          "type": "object",
+          "required": ["for_each"],
+          "additionalProperties": false,
+          "properties": {
+            "for_each": {
+              "type": "object",
+              "required": ["in", "do"],
+              "additionalProperties": false,
+              "properties": {
+                "in": { "$ref": "#/$defs/reference" },
+                "do": { "$ref": "#/$defs/flow" }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "branch": {
+      "type": "object",
+      "required": ["run"],
+      "additionalProperties": false,
+      "properties": {
+        "needs": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/identifier" } },
+        "run": { "$ref": "#/$defs/flow" }
+      }
+    },
+    "repetition": {
+      "type": "object",
+      "required": ["do"],
+      "additionalProperties": false,
+      "properties": {
+        "count": { "type": "integer", "minimum": 0 },
+        "until": { "$ref": "#/$defs/booleanExpression" },
+        "max": { "type": "integer", "minimum": 1 },
+        "do": { "$ref": "#/$defs/flow" }
+      },
+      "oneOf": [{ "required": ["count"] }, { "required": ["until"] }],
+      "dependentRequired": { "max": ["until"] }
+    },
+    "value": {
+      "oneOf": [
+        { "$ref": "#/$defs/scalar" },
+        { "$ref": "#/$defs/reference" },
+        {
+          "type": "object",
+          "required": ["count"],
+          "additionalProperties": false,
+          "properties": { "count": { "$ref": "#/$defs/reference" } }
+        }
+      ]
+    },
+    "booleanExpression": {
+      "oneOf": [
+        { "type": "boolean" },
+        { "$ref": "#/$defs/reference" },
+        {
+          "type": "object", "required": ["jq"], "additionalProperties": false,
+          "properties": { "jq": { "type": "string", "minLength": 1 } }
+        },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 1,
+          "propertyNames": { "enum": ["eq", "ne", "lt", "le", "gt", "ge"] },
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "$ref": "#/$defs/value" }
+          }
+        },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 1,
+          "propertyNames": { "enum": ["and", "or"] },
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/$defs/booleanExpression" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["not"],
+          "additionalProperties": false,
+          "properties": { "not": { "$ref": "#/$defs/booleanExpression" } }
+        }
+      ]
+    }
+  }
+}

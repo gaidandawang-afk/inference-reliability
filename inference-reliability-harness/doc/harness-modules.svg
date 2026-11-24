@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="544" viewBox="0 0 1120 544" role="img" aria-labelledby="title description">
+<title id="title">Harness 一级构建块与接口依赖</title>
+<desc id="description">api 装配 operations 提供的 registry，使用 planning.build、environment.initialize 和 environment.ensure、execution.execute 及 evaluation.evaluate。planning 按 Task.operation_id 查找操作定义并绑定处理函数。execution 调用已绑定的 Operation.handler 并写入 record。HTTP 由 net.http_request 处理，SGLang 操作复用该函数解释引擎协议。execution 调用 evaluation.test 计算流程内条件。evaluation 使用 criteria 与 record 计算 verdict。</desc>
+<defs>
+<marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 0.8L8 4.5L1 8.2" fill="none" stroke="#276575" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<style>
+text{font-family:"Microsoft YaHei","Segoe UI",sans-serif;fill:#18384a}
+.name,.sig,.field{font-family:"Cascadia Mono",Consolas,"Microsoft YaHei",monospace}
+.name{font-size:23px;font-weight:650}.sig{font-size:16px}.field{font-size:19px}
+.prose{font-size:17px;fill:#385765}.leg{font-size:16px;fill:#365c68}
+.wire,.link{fill:none;stroke:#276575;stroke-width:1.55;stroke-dasharray:6 4;stroke-linecap:round}
+.link{marker-end:url(#arrow)}.part{fill:#fff;stroke:#76959e;stroke-width:1.4}.rule{stroke:#d2e0e3;stroke-width:1.2}
+</style>
+</defs>
+<rect width="1120" height="544" fill="white"/>
+<path d="M12 9H156L167 20H1106V531H12Z" fill="#f7fafa" stroke="#70939c" stroke-width="1.5"/>
+<text x="38" y="57" class="name" style="font-size:27px">Harness</text>
+<path d="M609 48h51" class="link"/><text x="677" y="54" class="leg">依赖方向从使用方指向提供接口的模块</text>
+<path class="rule" d="M36 73H1082"/>
+<g data-module="api">
+<rect class="part" x="38" y="176" width="300" height="230" rx="2"/>
+<path d="M39 177h298v48H39z" fill="#e4f2ef"/>
+<text x="55" y="209" class="name">api</text>
+<text x="55" y="255" class="sig">batch.prepare_cases(...)</text>
+<text x="55" y="286" class="sig">Harness.start(engine_template)</text>
+<text x="55" y="316" class="sig">Harness.run(case_yaml)</text>
+<path class="rule" d="M55 335H321"/>
+<text x="55" y="368" class="prose">持有 <tspan class="field">environment</tspan> 与 <tspan class="field">registry</tspan></text>
+</g><g data-module="planning"><rect class="part" x="414" y="92" width="330" height="91" rx="2"/><path d="M415 93h328v37H415z" fill="#edf4f4"/><text x="430" y="120" class="name">planning</text><text x="430" y="151" class="sig">build(case_yaml, registry)</text><text x="430" y="173" class="sig">→ (plan, bindings)</text></g><g data-module="environment"><rect class="part" x="414" y="198" width="330" height="91" rx="2"/><path d="M415 199h328v37H415z" fill="#edf4f4"/><text x="430" y="226" class="name">environment</text><text x="430" y="257" class="sig">Environment(template)</text><text x="430" y="279" class="sig">initialize(), ensure(policy)</text></g><g data-module="execution"><rect class="part" x="414" y="304" width="330" height="91" rx="2"/><path d="M415 305h328v37H415z" fill="#edf4f4"/><text x="430" y="332" class="name">execution</text><text x="430" y="363" class="sig">execute(plan, bindings, target)</text><text x="430" y="385" class="sig">→ record</text></g><g data-module="evaluation"><rect class="part" x="414" y="410" width="330" height="91" rx="2"/><path d="M415 411h328v37H415z" fill="#edf4f4"/><text x="430" y="438" class="name">evaluation</text><text x="430" y="472" class="sig">evaluate(criteria, record)</text><text x="430" y="492" class="sig">→ verdict</text></g><g data-module="operations">
+<rect class="part" x="829" y="91" width="250" height="304" rx="2"/>
+<path d="M830 92h248v45H830z" fill="#e4f2ef"/>
+<text x="846" y="123" class="name">operations</text>
+<text x="846" y="169" class="field">registry</text><text x="846" y="199" class="sig">resolve(operation_id)</text>
+<text x="846" y="229" class="prose">返回 Operation。</text>
+
+<path class="rule" d="M846 262H1061"/>
+<text x="846" y="305" class="field">Operation.handler</text>
+<text x="846" y="340" class="prose">net.http_request 收发 HTTP</text>
+<text x="846" y="368" class="prose">sglang 解析引擎响应</text>
+</g>
+<g aria-label="api 装配 registry 并依赖四个模块"><path class="link" d="M193 176V82H967V90"/><text x="208" y="115" class="leg">装配 registry</text><path class="wire" d="M338 290H375M375 147V459"/><path class="link" d="M375 147H413"/><path class="link" d="M375 253H413"/><path class="link" d="M375 359H413"/><path class="link" d="M375 459H413"/></g>
+<path class="link" d="M744 149H828"/><text class="leg" x="786" y="138" text-anchor="middle">查询绑定</text>
+<path class="link" d="M744 363H828"/><text class="leg" x="786" y="352" text-anchor="middle">调用</text>
+<path class="link" d="M744 383H781V467H745"/><text class="leg" x="791" y="435">test</text></svg>

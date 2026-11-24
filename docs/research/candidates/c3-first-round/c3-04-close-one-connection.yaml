@@ -1,0 +1,116 @@
+# 客户端中途断开连接，见证流与新请求能各自完成
+schema_version: 1
+id: c3-04-close-one-connection
+engine_policy: require_ready
+tasks:
+  closed:
+    operation_id: stream.start
+    arguments: {text: "Continue the integer sequence: 1, 2, 3,", max_new_tokens: 1024, ignore_eos: true}
+    timeout: 60
+  witness:
+    operation_id: stream.start
+    arguments: {text: "Continue the alphabet: A, B, C,", max_new_tokens: 256, ignore_eos: true}
+    timeout: 60
+  closed_live:
+    operation_id: stream.await_tokens
+    arguments: {handle_id: {ref: /current/closed/output/handle_id}, min_tokens: 8}
+    timeout: 90
+  witness_live:
+    operation_id: stream.await_tokens
+    arguments: {handle_id: {ref: /current/witness/output/handle_id}, min_tokens: 8}
+    timeout: 90
+  disconnect:
+    operation_id: stream.close
+    arguments: {handle_id: {ref: /current/closed/output/handle_id}}
+    timeout: 10
+  witness_end:
+    operation_id: stream.collect
+    arguments: {handle_id: {ref: /current/witness/output/handle_id}}
+    timeout: 180
+  probe:
+    operation_id: stream.start
+    arguments: {text: "Continue the integer sequence: 1, 2, 3,", max_new_tokens: 4, ignore_eos: true}
+    timeout: 60
+  probe_end:
+    operation_id: stream.collect
+    arguments: {handle_id: {ref: /current/probe/output/handle_id}}
+    timeout: 180
+flow:
+  -
+    parallel: {closed: {run: closed}, witness: {run: witness}}
+  -
+    parallel: {closed_live: {run: closed_live}, witness_live: {run: witness_live}}
+  -
+    if:
+      and:
+        -
+          and:
+            - {eq: [{ref: /runs/closed_live/0/output/rid_consistent}, true]}
+            - {eq: [{ref: /runs/closed_live/0/output/rid}, {ref: /runs/closed/0/output/rid}]}
+            - {eq: [{ref: /runs/closed_live/0/output/error}, null]}
+            - {eq: [{ref: /runs/closed_live/0/output/finish_type}, null]}
+            - {eq: [{ref: /runs/closed_live/0/output/ended}, false]}
+            - {ge: [{ref: /runs/closed_live/0/output/completion_tokens}, 8]}
+            - {lt: [{ref: /runs/closed_live/0/output/completion_tokens}, 1024]}
+        -
+          and:
+            - {eq: [{ref: /runs/witness_live/0/output/rid_consistent}, true]}
+            - {eq: [{ref: /runs/witness_live/0/output/rid}, {ref: /runs/witness/0/output/rid}]}
+            - {eq: [{ref: /runs/witness_live/0/output/error}, null]}
+            - {eq: [{ref: /runs/witness_live/0/output/finish_type}, null]}
+            - {eq: [{ref: /runs/witness_live/0/output/ended}, false]}
+            - {ge: [{ref: /runs/witness_live/0/output/completion_tokens}, 8]}
+            - {lt: [{ref: /runs/witness_live/0/output/completion_tokens}, 256]}
+    then:
+      - disconnect
+      - probe
+      -
+        parallel: {witness_end: {run: witness_end}, probe_end: {run: probe_end}}
+criteria:
+  closed_live_integrity:
+    and:
+      - {eq: [{ref: /runs/closed_live/0/output/rid}, {ref: /runs/closed/0/output/rid}]}
+      - {eq: [{ref: /runs/closed_live/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/closed_live/0/output/error}, null]}
+  witness_live_integrity:
+    and:
+      - {eq: [{ref: /runs/witness_live/0/output/rid}, {ref: /runs/witness/0/output/rid}]}
+      - {eq: [{ref: /runs/witness_live/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/witness_live/0/output/error}, null]}
+  closed_open:
+    and: [{eq: [{ref: /runs/closed/0/output/status_code}, 200]}, {eq: [{ref: /runs/closed/0/output/content_type}, text/event-stream]}]
+  witness_open:
+    and:
+      - {eq: [{ref: /runs/witness/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/witness/0/output/content_type}, text/event-stream]}
+  closed_right_connection: {eq: [{ref: /runs/disconnect/0/output/handle_id}, {ref: /runs/closed/0/output/handle_id}]}
+  witness_complete:
+    and:
+      -
+        and:
+          - {eq: [{ref: /runs/witness_end/0/output/rid}, {ref: /runs/witness/0/output/rid}]}
+          - {eq: [{ref: /runs/witness_end/0/output/rid_consistent}, true]}
+          - {eq: [{ref: /runs/witness_end/0/output/done}, true]}
+          - {eq: [{ref: /runs/witness_end/0/output/ended}, true]}
+          - {eq: [{ref: /runs/witness_end/0/output/error}, null]}
+      - {eq: [{ref: /runs/witness_end/0/output/finish_type}, length]}
+      - {eq: [{ref: /runs/witness_end/0/output/completion_tokens}, 256]}
+  probe_open:
+    and: [{eq: [{ref: /runs/probe/0/output/status_code}, 200]}, {eq: [{ref: /runs/probe/0/output/content_type}, text/event-stream]}]
+  probe_complete:
+    and:
+      -
+        and:
+          - {eq: [{ref: /runs/probe_end/0/output/rid}, {ref: /runs/probe/0/output/rid}]}
+          - {eq: [{ref: /runs/probe_end/0/output/rid_consistent}, true]}
+          - {eq: [{ref: /runs/probe_end/0/output/done}, true]}
+          - {eq: [{ref: /runs/probe_end/0/output/ended}, true]}
+          - {eq: [{ref: /runs/probe_end/0/output/error}, null]}
+      - {eq: [{ref: /runs/probe_end/0/output/finish_type}, length]}
+      - {eq: [{ref: /runs/probe_end/0/output/completion_tokens}, 4]}
+  distinct_ids:
+    and:
+      - {ne: [{ref: /runs/closed/0/output/rid}, {ref: /runs/witness/0/output/rid}]}
+      - {ne: [{ref: /runs/closed/0/output/rid}, {ref: /runs/probe/0/output/rid}]}
+      - {ne: [{ref: /runs/witness/0/output/rid}, {ref: /runs/probe/0/output/rid}]}
+

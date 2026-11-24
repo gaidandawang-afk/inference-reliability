@@ -1,0 +1,121 @@
+# Qwen3-30B-A3B-FP8, TP=DP=EP=4, Mooncake, 128 redundant experts, FT disabled.
+# server_tool e20bee713087cb901047ba07f7345483f9e938a1, fault-kill-noft-native-inflight.
+schema_version: 1
+id: fault-kill-noft-native-inflight
+engine_profile: sglang-noft
+engine_policy: isolated
+tasks:
+  references:
+    operation_id: kernel.value
+    arguments:
+      value:
+        id: qwen-fp8-d4t4e4-count10-no-overlap-rank0-r128
+        sequences:
+          - [3197, 279, 1372, 374, 74916, 553, 220, 18, 11, 3270]
+          - [3197, 498, 5545, 220, 16, 15, 15, 11, 2936, 13]
+  before: &schedulers {operation_id: rank.schedulers}
+  status:
+    operation_id: harness.net.http_request
+    arguments: {method: GET, path: /v1/fault_tolerance/status}
+  baseline: &generate
+    operation_id: inference.generate
+    arguments: {dp_rank: 0, text: &prompt "Count upward slowly, writing one integer per line.", max_new_tokens: 10, temperature: 0}
+    timeout: 180
+  stream:
+    operation_id: stream.start
+    arguments: {dp_rank: 0, text: *prompt, max_new_tokens: 400, ignore_eos: false}
+    timeout: 60
+  active:
+    operation_id: stream.await_tokens
+    arguments: {handle_id: {ref: /current/stream/output/handle_id}, min_tokens: 1}
+    timeout: 60
+  kill1: {operation_id: rank.kill, arguments: {dp_rank: 1}}
+  terminal:
+    operation_id: stream.collect
+    arguments: {handle_id: {ref: /current/stream/output/handle_id}}
+    timeout: 190
+  after: *schedulers
+  probe: *generate
+
+criteria:
+  four_schedulers: &four_schedulers
+    and:
+      - {eq: [{ref: /runs/before/0/output/count}, 4]}
+      - {eq: [{ref: /runs/before/0/output/rows/0/dp_rank}, 0]}
+      - {eq: [{ref: /runs/before/0/output/rows/1/dp_rank}, 1]}
+      - {eq: [{ref: /runs/before/0/output/rows/2/dp_rank}, 2]}
+      - {eq: [{ref: /runs/before/0/output/rows/3/dp_rank}, 3]}
+  ft_disabled: &ft_disabled
+    and:
+      - {eq: [{ref: /runs/status/0/output/status_code}, 503]}
+      - {eq: [{ref: /runs/status/0/output/body/error/message}, fault_tolerance_disabled]}
+  baseline_routed: &baseline_routed
+    and:
+      - {eq: [{ref: /runs/baseline/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/baseline/0/output/body/meta_info/dp_rank}, 0]}
+      - {eq: [{count: {ref: /runs/baseline/0/output/body/output_ids}}, 10]}
+  stream_opened: &stream_opened
+    and:
+      - {eq: [{ref: /runs/stream/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/stream/0/output/content_type}, text/event-stream]}
+  dp0_decoding: &dp0_decoding
+    and:
+      - {eq: [{ref: /runs/active/0/output/rid}, {ref: /runs/stream/0/output/rid}]}
+      - {eq: [{ref: /runs/active/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/active/0/output/dp_rank}, 0]}
+      - {gt: [{ref: /runs/active/0/output/completion_tokens}, 0]}
+      - {lt: [{ref: /runs/active/0/output/completion_tokens}, 400]}
+      - {eq: [{ref: /runs/active/0/output/finish_type}, null]}
+      - {eq: [{ref: /runs/active/0/output/ended}, false]}
+      - {eq: [{ref: /runs/active/0/output/error}, null]}
+  signalled_dp1: &signalled_dp1
+    and:
+      - {eq: [{ref: /runs/kill1/0/output/dp_rank}, 1]}
+      - {eq: [{ref: /runs/kill1/0/output/signal}, SIGKILL]}
+      - {eq: [{ref: /runs/kill1/0/output/pid}, {ref: /runs/before/0/output/rows/1/pid}]}
+      - {eq: [{ref: /runs/kill1/0/output/pgid}, {ref: /runs/before/0/output/rows/1/pgid}]}
+  original_stream_completed: &original_stream_completed
+    and:
+      - {eq: [{ref: /runs/terminal/0/output/rid}, {ref: /runs/stream/0/output/rid}]}
+      - {eq: [{ref: /runs/terminal/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/terminal/0/output/terminal_meta/dp_rank}, 0]}
+      - {eq: [{ref: /runs/terminal/0/output/terminal_meta/id}, {ref: /runs/stream/0/output/rid}]}
+      - {eq: [{ref: /runs/terminal/0/output/completion_tokens}, 400]}
+      - {eq: [{ref: /runs/terminal/0/output/terminal_meta/completion_tokens}, 400]}
+      - {ne: [{ref: /runs/terminal/0/output/terminal_output_ids}, null]}
+      - {eq: [{count: {ref: /runs/terminal/0/output/terminal_output_ids}}, 400]}
+      - {eq: [{ref: /runs/terminal/0/output/finish_type}, length]}
+      - {eq: [{ref: /runs/terminal/0/output/done}, true]}
+      - {eq: [{ref: /runs/terminal/0/output/error}, null]}
+  remaining_schedulers: &remaining_schedulers
+    and:
+      - {eq: [{ref: /runs/after/0/output/count}, 3]}
+      - {eq: [{ref: /runs/after/0/output/rows/0/dp_rank}, 0]}
+      - {eq: [{ref: /runs/after/0/output/rows/1/dp_rank}, 2]}
+      - {eq: [{ref: /runs/after/0/output/rows/2/dp_rank}, 3]}
+  dp0_precision:
+    and:
+      - {eq: [{ref: /runs/probe/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/probe/0/output/body/meta_info/dp_rank}, 0]}
+      - or:
+          - {eq: [{ref: /runs/probe/0/output/body/output_ids}, {ref: /runs/references/0/output/sequences/0}]}
+          - {eq: [{ref: /runs/probe/0/output/body/output_ids}, {ref: /runs/references/0/output/sequences/1}]}
+
+flow:
+  - references
+  - before
+  - status
+  - baseline
+  - if: {and: [*four_schedulers, *ft_disabled, *baseline_routed]}
+    then:
+      - stream
+      - if: *stream_opened
+        then:
+          - active
+          - if: *dp0_decoding
+            then:
+              - kill1
+              - terminal
+              - after
+              - if: {and: [*signalled_dp1, *original_stream_completed, *remaining_schedulers]}
+                then: probe

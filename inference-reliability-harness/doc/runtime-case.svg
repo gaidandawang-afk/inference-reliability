@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="934" viewBox="0 0 1240 934" role="img" aria-labelledby="title desc"><title id="title">Harness 生命周期与用例执行</title><desc id="desc">由 api 接受 start 或 run。planning 在环境操作前构建并绑定计划，environment 取得就绪 target，execution 交付 record，evaluation 完成 verdict。</desc>
+<defs><marker id="call" viewBox="0 0 12 10" markerWidth="8" markerHeight="7" refX="11" refY="5" orient="auto"><path d="M0,0 L11,5 L0,10 Z" fill="#15655f"/></marker><marker id="back" viewBox="0 0 12 10" markerWidth="9" markerHeight="7" refX="11" refY="5" orient="auto"><path d="M1,0 L11,5 L1,10" fill="none" stroke="#526778" stroke-width="1.7"/></marker></defs>
+<style>
+ text{font:16px 'Segoe UI','Microsoft YaHei',sans-serif;fill:#182f41}
+ .title{font-size:23px;font-weight:650}.part{font:600 17px Consolas,'Microsoft YaHei',monospace;fill:#113d3d}
+ .cap{font-size:16px;paint-order:stroke;stroke:#fff;stroke-width:6;stroke-linejoin:round}
+ .small{font-size:14px;fill:#405968;paint-order:stroke;stroke:#fff;stroke-width:5}
+ .mono{font:16px Consolas,'Microsoft YaHei',monospace;paint-order:stroke;stroke:#fff;stroke-width:5}
+ .guard{font:600 15px 'Segoe UI','Microsoft YaHei',sans-serif;fill:#2e4f59;paint-order:stroke;stroke:#fff;stroke-width:5}
+ .tag{font:600 15px Consolas,monospace;fill:#254752}
+ .lifeline{stroke:#b8c6c8;stroke-width:1.2;stroke-dasharray:6 5}
+ .a{fill:none;stroke:#15655f;stroke-width:1.8;marker-end:url(#call)}
+ .r{fill:none;stroke:#526778;stroke-width:1.6;stroke-dasharray:6 4;marker-end:url(#back)}
+ .frame{fill:none;stroke:#80969e;stroke-width:1.15}
+ .branch{stroke:#80969e;stroke-dasharray:6 4;stroke-width:1}
+</style><rect width="100%" height="100%" fill="#fff"/>
+<text x="24" y="29" text-anchor="start" class="title">Python 单模板会话与一次用例执行</text><path class="lifeline" d="M106 81V908"/><rect x="31" y="45" width="150" height="36" rx="3" fill="#e8f3ef" stroke="#638980"/><text x="106" y="69" text-anchor="middle" class="part">api</text>
+<path class="lifeline" d="M313 81V908"/><rect x="238" y="45" width="150" height="36" rx="3" fill="#e8f3ef" stroke="#638980"/><text x="313" y="69" text-anchor="middle" class="part">planning</text>
+<path class="lifeline" d="M514 81V908"/><rect x="439" y="45" width="150" height="36" rx="3" fill="#e8f3ef" stroke="#638980"/><text x="514" y="69" text-anchor="middle" class="part">operations</text>
+<path class="lifeline" d="M729 81V908"/><rect x="654" y="45" width="150" height="36" rx="3" fill="#e8f3ef" stroke="#638980"/><text x="729" y="69" text-anchor="middle" class="part">environment</text>
+<path class="lifeline" d="M939 81V908"/><rect x="864" y="45" width="150" height="36" rx="3" fill="#e8f3ef" stroke="#638980"/><text x="939" y="69" text-anchor="middle" class="part">execution</text>
+<path class="lifeline" d="M1131 81V908"/><rect x="1056" y="45" width="150" height="36" rx="3" fill="#e8f3ef" stroke="#638980"/><text x="1131" y="69" text-anchor="middle" class="part">evaluation</text>
+<rect x="18" y="98" width="1204" height="136" class="frame"/><path d="M18 98 h65 v13 l-9 9 h-56z" fill="#e7f0ef" stroke="#80969e"/><text x="26" y="114" text-anchor="start" class="tag">start</text><text x="96" y="115" text-anchor="start" class="guard">Harness.start(engine_template) · Environment.from_file 读取部署模板</text>
+<rect x="18" y="251" width="1204" height="661" class="frame"/><path d="M18 251 h60 v13 l-9 9 h-51z" fill="#e7f0ef" stroke="#80969e"/><text x="26" y="267" text-anchor="start" class="tag">run</text><text x="91" y="268" text-anchor="start" class="guard">Harness.run(case_yaml)</text>
+<rect x="102" y="133" width="8" height="83" fill="#dcece7" stroke="#5d8a7f"/>
+<rect x="725" y="175" width="8" height="40" fill="#dcece7" stroke="#5d8a7f"/>
+<rect x="102" y="288" width="8" height="608" fill="#dcece7" stroke="#5d8a7f"/>
+<rect x="309" y="307" width="8" height="132" fill="#dcece7" stroke="#5d8a7f"/>
+<rect x="510" y="345" width="8" height="49" fill="#dcece7" stroke="#5d8a7f"/>
+<rect x="725" y="505" width="8" height="86" fill="#dcece7" stroke="#5d8a7f"/>
+<rect x="935" y="665" width="8" height="62" fill="#dcece7" stroke="#5d8a7f"/>
+<rect x="1127" y="767" width="8" height="58" fill="#dcece7" stroke="#5d8a7f"/>
+<path class="a" d="M110 149H514"/><text x="312" y="142" text-anchor="middle" class="cap">按 operation_adapter 装配 registry，随后 freeze()</text>
+<path class="a" d="M110 185H725"/><text x="417.5" y="178" text-anchor="middle" class="mono">environment.initialize()</text>
+<path class="r" d="M725 218H110"/><text x="417.5" y="211" text-anchor="middle" class="cap">初始化完成，environment 保存 target</text>
+<path class="a" d="M110 308H309"/><text x="209.5" y="301" text-anchor="middle" class="mono">build(case_yaml, registry)</text>
+<path class="a" d="M317 352H510"/><text x="413.5" y="345" text-anchor="middle" class="mono">registry.resolve(operation_id)</text>
+<path class="r" d="M510 392H317"/><text x="413.5" y="385" text-anchor="middle" class="mono">Operation</text>
+<path class="r" d="M309 436H110"/><text x="209.5" y="429" text-anchor="middle" class="mono">plan, bindings</text>
+<text x="42" y="471" text-anchor="start" class="small">[用例构建失败]  run 返回含 planning 错误的 record，verdict = null。</text><path class="a" d="M110 505H725"/><text x="417.5" y="498" text-anchor="middle" class="mono">ensure(plan["engine_policy"])</text>
+<text x="750" y="531" text-anchor="start" class="small">require_ready 复核可共享目标</text><text x="750" y="552" text-anchor="start" class="small">restart 从新实例开始；isolated 独占新实例</text><path class="r" d="M725 587H110"/><text x="417.5" y="580" text-anchor="middle" class="mono">target</text>
+<text x="42" y="626" text-anchor="start" class="small">[ensure 失败]  此次 run 返回含 environment 错误的 record，verdict = null。</text><path class="a" d="M110 668H935"/><text x="522.5" y="661" text-anchor="middle" class="mono">execute(plan, bindings, target, handles=self._handles, run_id=run_id)</text>
+<path class="r" d="M935 721H110"/><text x="522.5" y="714" text-anchor="middle" class="mono">record</text>
+<path class="a" d="M110 767H1127"/><text x="618.5" y="760" text-anchor="middle" class="mono">evaluate(plan["criteria"], record)</text>
+<path class="r" d="M1127 820H110"/><text x="618.5" y="813" text-anchor="middle" class="mono">verdict</text>
+<path class="r" d="M102 882H32"/><text x="132" y="887" text-anchor="start" class="mono">返回 {record, verdict}</text></svg>

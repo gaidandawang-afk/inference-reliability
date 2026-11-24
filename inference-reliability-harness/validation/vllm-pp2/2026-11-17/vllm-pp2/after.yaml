@@ -1,0 +1,22 @@
+adapter: linux
+operation_adapter: http
+launch:
+  container: reliability-vllm-6587
+  endpoint: http://127.0.0.1:6357
+  cwd: /opt/vllm-after
+  env:
+    PYTHONPATH: /opt/vllm-after
+    PYTHONDONTWRITEBYTECODE: "1"
+    SPT_NOENV: "1"
+    CUDA_VISIBLE_DEVICES: "1,2"
+    RAY_DEDUP_LOGS: "0"
+  argv: [
+    python3, -m, vllm.entrypoints.openai.api_server,
+    --model, /model, --served-model-name, meta-llama/Meta-Llama-3-8B,
+    --host, 0.0.0.0, --port, "6357",
+    --distributed-executor-backend, ray,
+    --tensor-parallel-size, "1", --pipeline-parallel-size, "2",
+    --dtype, half, --max-model-len, "2048", --gpu-memory-utilization, "0.4",
+    --chat-template, /opt/vllm-after/examples/template_chatml.jinja
+  ]
+ready: {path: /health, status_code: 200, timeout: 600}

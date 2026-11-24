@@ -1,0 +1,3 @@
+adapter: linux
+launch: {endpoint: 'http://127.0.0.1:57586'}
+ready: {path: /health, status_code: 200, timeout: 5}

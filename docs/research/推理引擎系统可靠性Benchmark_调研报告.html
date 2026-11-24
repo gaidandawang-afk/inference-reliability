@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>推理服务系统可靠性：研究体系、工业进展与 Benchmark 定位</title>
+<style>
+:root{--paper:#fcfbf7;--ink:#202d36;--muted:#5d6c73;--line:#dce2df;--accent:#14675e;--light:#eaf3ef;--warm:#f4eddf;--nav:254px}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.9 "Microsoft YaHei","PingFang SC",system-ui,sans-serif}a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}a:hover{color:#073e36}nav{position:fixed;inset:0 auto 0 0;width:var(--nav);padding:28px 22px;background:#f0f2ed;border-right:1px solid var(--line);overflow-y:auto}nav .brand{font-size:12px;letter-spacing:1.4px;color:var(--accent);font-weight:700}nav .navtitle{font-size:19px;line-height:1.55;margin:12px 0 20px}nav a{display:block;font-size:13px;line-height:1.65;padding:7px 8px;border-radius:5px;text-decoration:none;color:#4c5c62}nav a.active{background:#dce9e1;color:#10574f;font-weight:700}nav small{display:block;margin:20px 8px;color:var(--muted);font-size:11px}main{margin-left:var(--nav);padding:52px 60px 90px;max-width:1440px}.kicker{font-size:12px;letter-spacing:1.5px;color:var(--accent);font-weight:700}h1{font-size:35px;line-height:1.42;letter-spacing:-.6px;margin:15px 0 20px;font-weight:750}h2{font-size:26px;line-height:1.5;margin:0 0 22px;letter-spacing:-.3px}h3{font-size:21px;line-height:1.6;margin:32px 0 13px}h4{font-size:17px;margin:24px 0 8px}.dek{font-size:18px;max-width:930px;line-height:1.85;color:#415159}.meta{font-size:12px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;margin:22px 0}.meta span{padding-right:12px;border-right:1px solid var(--line)}section{border-top:1px solid var(--line);padding-top:37px;margin-top:45px}p{margin:13px 0 17px}strong{font-weight:700}.note,.argument,.takeaway{padding:18px 23px;border-left:4px solid var(--accent);background:var(--light);margin:22px 0}.note{background:var(--warm);border-color:#ac8650}.argument p:first-child,.takeaway p:first-child{margin-top:0}.argument p:last-child,.takeaway p:last-child{margin-bottom:0}.small{font-size:13px;color:var(--muted)}.eyebrow{font-size:12px;letter-spacing:1.2px;color:var(--accent);font-weight:700}.code{font:12px/1.7 Consolas,monospace;background:#edf0ea;padding:2px 5px;border-radius:3px;overflow-wrap:anywhere}code{font:13px/1.6 Consolas,monospace;background:#edf0ea;padding:2px 4px;border-radius:3px;overflow-wrap:anywhere}.cite{font-size:11px;vertical-align:super;white-space:nowrap;text-decoration:none;margin-left:3px}.table-wrap{overflow:auto;margin:23px 0;border:1px solid var(--line);border-radius:5px}table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.8}th{background:#eaf0e9;text-align:left;padding:12px 14px;color:#304b42}td{padding:13px 14px;vertical-align:top;border-top:1px solid var(--line)}td p{margin:0 0 8px}td:first-child{font-weight:650}tbody tr:nth-child(even){background:#f5f6f1}.wide{min-width:810px}.role-table td:first-child{min-width:130px}.tag{display:inline-block;border:1px solid #cad8ce;color:#2b6556;padding:1px 8px;border-radius:20px;font-size:11px;line-height:1.8;white-space:nowrap;margin:0 5px 3px 0}.tag.draft{color:#8a6030;border-color:#e3cba7;background:#faf2e5}.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:25px 0}.flow>div{padding:17px;background:#edf2eb;border-top:3px solid #688d78;position:relative}.flow b{display:block;font-size:17px}.flow span{display:block;font-size:13px;margin-top:8px;color:#526359}.flow>div:not(:last-child):after{content:'→';position:absolute;right:-12px;top:30px;z-index:1;background:var(--paper);color:#60826c}.families{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:24px 0}.families a{display:block;text-decoration:none;border:1px solid var(--line);padding:14px 12px;background:#f3f5ee;font-size:14px}.families a b{font-size:24px;display:block;color:#5a7e66}.families a span{font-size:12px;display:block;color:var(--muted);margin-top:6px}.track{padding-top:12px;scroll-margin-top:24px}.track-title{border-bottom:1px solid var(--line);padding-bottom:12px}.anchor-tag{display:inline-block;color:white;background:var(--accent);min-width:34px;text-align:center;border-radius:4px;margin-right:8px;font-size:17px}.chain{padding:15px 20px;background:#f0f2eb;font-size:14px;border:1px solid var(--line);margin:17px 0}.chain strong{color:#315c48}.stack{display:grid;grid-template-columns:1fr 1.8fr;gap:0;margin:24px 0;border:1px solid var(--line)}.stack>div{padding:14px 18px;border-bottom:1px solid var(--line)}.stack .layer{background:#eaf1e8;font-weight:700}.stack .desc{font-size:14px}.stack>div:nth-last-child(-n+2){border-bottom:0}.caption{color:var(--muted);font-size:12px;margin-top:-10px}.reading{font-size:14px}.reading li{margin:10px 0}ol,ul{padding-left:24px}li{margin:9px 0}.ref{padding:13px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.7;overflow-wrap:anywhere}.ref .id{font-weight:bold;color:var(--accent);display:inline-block;width:38px}.ref small{display:block;color:var(--muted);margin-left:38px;line-height:1.7}.ref a{text-decoration:none}.ref:target{background:#e5f0e5}.ref-group{font-size:18px;margin-top:30px}.decision{padding:23px;background:#173f36;color:#f2f6eb;margin:23px 0}.decision a{color:#c8e4cf}.decision p{margin:0 0 12px}.decision p:last-child{margin:0}button{font:inherit;font-size:12px;border:1px solid #c4cec2;border-radius:4px;background:#fcfbf7;padding:7px 12px;cursor:pointer;color:#31594c}.progress{height:3px;background:var(--accent);position:fixed;inset:0 auto auto var(--nav);width:0;z-index:10}.source-count{font-weight:700}details{border:1px solid var(--line);padding:13px 18px;margin:18px 0;background:#f7f7f2}summary{cursor:pointer;font-weight:650;color:#36554a}footer{font-size:12px;color:var(--muted);margin-top:35px}.eq{font-family:Consolas,"Microsoft YaHei",monospace;background:#f0f3ed;padding:15px 20px;margin:20px 0;overflow-wrap:anywhere}.graph{margin:25px 0;padding:22px;background:#eef3ec;border:1px solid var(--line)}.graph svg{display:block;width:100%;height:auto}.graph text{font-family:"Microsoft YaHei",sans-serif;fill:#294638}.graph .sub{fill:#576c5e;font-size:14px}.graph .head{font-weight:bold;font-size:17px}.graph rect{fill:#fcfbf7;stroke:#b9cdbb}.graph path{fill:none;stroke:#6f8d72;stroke-width:2}.graph .bar{fill:#d7e6d4;stroke:none}@media(min-width:1680px){main{margin-left:calc(var(--nav) + (100vw - 1680px)/4)}}@media(max-width:1150px){:root{--nav:220px}main{padding:38px 32px 70px}.families{grid-template-columns:repeat(3,1fr)}h1{font-size:30px}}@media(max-width:800px){nav{position:relative;width:auto;padding:19px 22px;border-bottom:1px solid var(--line);border-right:0;max-height:none}nav .navtitle{margin:7px 0 10px;font-size:17px}nav .navlinks{display:grid;grid-template-columns:1fr 1fr}nav a{font-size:12px;padding:5px}nav small{display:none}main{margin-left:0;padding:28px 20px 60px}.progress{left:0}h1{font-size:27px}h2{font-size:23px}h3{font-size:20px}.dek{font-size:16px}body{font-size:15px}.flow{grid-template-columns:1fr 1fr}.flow>div:after{display:none}.families{grid-template-columns:1fr 1fr}.families a:last-child{grid-column:1/-1}.stack{grid-template-columns:1fr}.stack .layer{border-bottom:0}.table-wrap table{min-width:660px}.note,.argument,.takeaway{padding:14px 16px}.graph{padding:8px}.graph svg{min-width:640px}.graph{overflow:auto}section{margin-top:34px;padding-top:27px}.meta{gap:6px}.ref small{margin-left:0}.ref .id{width:33px}}@media print{nav,.progress,button{display:none}main{margin:0;padding:0;max-width:none}body{font-size:10pt;line-height:1.65;background:white}h1{font-size:23pt}h2{font-size:17pt}h3{font-size:13pt}section{margin-top:24pt;padding-top:16pt}table{font-size:8.5pt}td,th{padding:6pt}tr{break-inside:avoid}.table-wrap{overflow:visible}.wide{min-width:0}.note,.argument,.takeaway,.decision,.flow,.families,.graph{break-inside:avoid}.decision{color:#203a2e;background:#edf3e9}.graph svg{min-width:0}a{color:#175744}.ref{font-size:8pt}details{display:block}h2,h3,h4{break-after:avoid}@page{size:A4;margin:16mm}}
+
+.section-links{display:flex;gap:7px 16px;flex-wrap:wrap;padding:14px 0;border-block:1px solid var(--line);margin:22px 0}.section-links a{font-size:13px}article[id]{scroll-margin-top:24px}.sample{margin:20px 0;padding:20px 22px;background:#f0f3ed;border:1px solid #d6dfd3;border-radius:6px;overflow:auto;line-height:1.65}.sample code{display:block;background:none;padding:0;white-space:pre;font:12px/1.75 Consolas,"Microsoft YaHei",monospace;overflow-wrap:normal}.sample:before{content:attr(data-language);display:block;font:10px/1.5 system-ui,sans-serif;color:#677765;letter-spacing:1px;text-transform:uppercase;margin-bottom:12px}@media(max-width:800px){nav a.active{font-weight:400}.sample{padding:14px}.sample code{font-size:11px}}@media print{.sample{overflow:visible;padding:10pt;break-inside:auto}.sample code{white-space:pre-wrap;overflow-wrap:anywhere;font-size:8pt}.section-links{display:none}}
+</style></head><body><div class="progress" aria-hidden="true"></div>
+<nav aria-label="报告目录"><div class="brand">SYSTEMS RELIABILITY · RESEARCH</div><div class="navtitle">从可靠性研究体系<br>到推理 Benchmark</div><div class="navlinks">
+<a href="#argument">01 什么是可靠性问题</a><a href="#framework">02 如何界定系统问题</a><a href="#history">03 传统软件到云原生</a><a href="#directions">04 推理服务的五条研究线</a><a href="#industrial">05 工业项目的保护机制</a><a href="#recovery">06 故障恢复的实验证据</a><a href="#ecosystem">07 评测生态与复用边界</a><a href="#harness">07.1 Harness 与 Benchmark</a><a href="#mapping">08 四类实验与覆盖边界</a><a href="#metrics">指标定义与实现状态</a><a href="#case-reuse">可移植的业界用例</a><a href="#c3-cases">C3 常规服务交互 · 36 项</a><a href="#opportunities">09 研究机会与依据</a><a href="#conclusion">10 研究定位</a><a href="#method">附录 · 调查范围</a><a href="#references">参考文献与项目资料</a></div><small>行业资料 · 2026-11-06<br>实验工具 · 2026-11-12<br>项目实现 · 2026-11-16</small><button onclick="window.print()">打印 / 保存为 PDF</button></nav>
+<main><header><div class="kicker">系统研究调研报告</div><h1>推理服务的系统可靠性<br>研究体系、工业进展与 Benchmark 定位</h1><p class="dek">从服务失效的定义出发，考察请求交互、资源过载、局部故障、运行变更和长期退化，再将已有实验证据与推理引擎 benchmark 的范围、判据和指标逐项对照。</p></header>
+
+<section id="argument"><div class="eyebrow">01 / 基本概念</div><h2>什么是可靠性问题</h2>
+<p class="dek"><strong>可靠性（reliability）是系统在规定条件和规定时间内持续提供正确服务的能力。</strong>“正确”由服务规格定义。研究一个可靠性问题，要指明系统向谁提供什么服务、在哪些运行条件下作出承诺、承诺持续多久，以及什么可观察事件意味着承诺被打破。研究对象既可以是已发生的服务失效，也可以是会产生错误状态的缺陷、错误的传播路径，以及阻断传播或恢复服务的能力。<a class="cite" href="#ref-R01" title="Avizienis, Laprie, Randell &amp; Landwehr (2004). Basic Concepts and Taxonomy of Dependable and Secure Computing. IEEE TDSC 1(1), 11–33." aria-label="参考文献 R01">[R01]</a><a class="cite" href="#ref-X01" title="ISO/IEC 25010:2023. Systems and software Quality Requirements and Evaluation (SQuaRE) — Product quality model." aria-label="参考文献 X01">[X01]</a></p>
+<h3>可靠性和可用性回答两个不同的问题</h3>
+<p>从一次健康启动开始，设 <i>T</i> 是首次违反指定服务要求的时间。在同一运行条件和负载分布下，可靠度 <i>R(t) = P(T &gt; t)</i> 表示连续正确服务超过 <i>t</i> 的概率。<strong>可用性（availability）</strong>关注需要服务时能否得到正确服务。在按时间计量的合同下，可用时间占比为规定服务窗口内的可用时长除以该窗口总时长。在按请求计量的在线服务中，也可用合格需求中成功得到服务的比例衡量用户经历的可用性。两种分母在流量不均时会给出不同的结果。<a class="cite" href="#ref-R01" title="Avizienis, Laprie, Randell &amp; Landwehr (2004). Basic Concepts and Taxonomy of Dependable and Secure Computing. IEEE TDSC 1(1), 11–33." aria-label="参考文献 R01">[R01]</a><a class="cite" href="#ref-X02" title="NIST/SEMATECH e-Handbook of Statistical Methods, §8.1.2.2. Reliability or survival function." aria-label="参考文献 X02">[X02]</a><a class="cite" href="#ref-R12" title="Google SRE Workbook (2018), Chapter 2. Implementing SLOs." aria-label="参考文献 R12">[R12]</a></p>
+<p>例如，在同一个承诺服务的 1,000 分钟窗口，甲一次中断 10 分钟，乙发生 10 次各 1 分钟的中断。两者的时间可用率都是 99%。甲、乙的中断频次和每次恢复用时不同。对一条必须连续解码数分钟的请求，遭遇一次中断就可能丢掉进度。单凭这个 99% 既推不出某条流能完整交付的概率，也推不出两种部署在高峰期损失多少请求。</p>
+<p>经典可信赖计算把 <i>dependability</i> 作为上位概念，可靠性和可用性分别描述正确服务的连续性和就绪性。ISO/IEC 25010:2023 §3.5 从产品质量评价出发，将可靠性细分为无故障性（faultlessness）、可用性、容错性与可恢复性。前者适合追踪失效如何发生，后者适合检查产品质量要求是否写全。本报告沿用工程界较宽的“系统可靠性”组织研究，给出结果时分别写明测量的是连续性、可用性、故障下的服务还是恢复过程。<a class="cite" href="#ref-R01" title="Avizienis, Laprie, Randell &amp; Landwehr (2004). Basic Concepts and Taxonomy of Dependable and Secure Computing. IEEE TDSC 1(1), 11–33." aria-label="参考文献 R01">[R01]</a><a class="cite" href="#ref-X01" title="ISO/IEC 25010:2023. Systems and software Quality Requirements and Evaluation (SQuaRE) — Product quality model." aria-label="参考文献 X01">[X01]</a></p>
+<h3>故障、错误状态与服务失效</h3>
+<div class="table-wrap"><table class="wide"><thead><tr><th scope="col">术语</th><th scope="col">定义与可观察对象</th><th scope="col">同一个取消请求的例子</th></tr></thead><tbody>
+<tr><td>故障（fault）</td><td>被判定或推测为错误状态成因的缺陷或异常条件。故障可以长期潜伏。</td><td>调度器在取消与解码结束竞争时，遗漏了一条释放执行槽的代码路径。</td></tr>
+<tr><td>错误状态（error）</td><td>系统状态中可能导致后续服务失效的部分。错误可被纠正、屏蔽，或传播到其他组件。</td><td>请求已进入终态，专属执行槽在约定清理期限后仍登记在它名下。资源账本足以证明这条内部约束被违反。</td></tr>
+<tr><td>服务失效（service failure）</td><td>所交付服务在指定接口上偏离正确服务的事件。一个组件的失效可能成为其上层系统的故障来源。</td><td>剩余槽位耗尽，后续合法请求错过合同截止时间。此时客户端历史足以证明端到端服务失效。</td></tr>
+<tr><td>服务恢复（service restoration）</td><td>服务从不正确状态回到所要求状态的转换。被承诺的服务决定恢复完成的判据。</td><td>调度器已重启、首个请求完成、容量持续达标是三个可分别观测的事件。只承诺能接新请求时，与还承诺保住在途流时，所需证据不同。</td></tr>
+</tbody></table></div>
+<p>如果备用槽吸收了影响，组件仍存在值得研究的错误，面向客户端的服务可以持续正确。反过来，流收到 HTTP 200 后一直没有终态，客户端就可能已经观察到服务失效，即使运维端显示进程存活。<strong>分类取决于观察边界和规格。</strong>实验报告应指明自己观察到了哪一步，尤其要区分内部异常、已违反的组件约束和已证实的用户损失。<a class="cite" href="#ref-R01" title="Avizienis, Laprie, Randell &amp; Landwehr (2004). Basic Concepts and Taxonomy of Dependable and Secure Computing. IEEE TDSC 1(1), 11–33." aria-label="参考文献 R01">[R01]</a><a class="cite" href="#ref-R33" title="NVIDIA Dynamo v1.6.1. Request Cancellation Architecture." aria-label="参考文献 R33">[R33]</a></p>
+</section>
+
+<section id="framework"><div class="eyebrow">02 / 分析方法</div><h2>把系统可靠性写成可检验的问题</h2>
+<p><strong>本项目的操作性定义</strong>是在指定引擎版本、部署拓扑、模型、负载和观察窗口内，检验引擎能否履行请求生命周期、路由和资源所有权约束，以及在压力、故障和运行变更下能否维持所承诺的服务或在规定条件下恢复。请求归属、允许的终态、释放期限和恢复到何种服务水平，都由具体用例写明。这一定义把经典的“规定条件、规定时间、规定功能”落到引擎接口，也容许按部署声明不同的保护能力。<a class="cite" href="#ref-R01" title="Avizienis, Laprie, Randell &amp; Landwehr (2004). Basic Concepts and Taxonomy of Dependable and Secure Computing. IEEE TDSC 1(1), 11–33." aria-label="参考文献 R01">[R01]</a><a class="cite" href="#ref-X01" title="ISO/IEC 25010:2023. Systems and software Quality Requirements and Evaluation (SQuaRE) — Product quality model." aria-label="参考文献 X01">[X01]</a><a class="cite" href="#ref-R09" title="DBench（2000 年代）. Dependability Benchmarking Concepts, Chapter 1：项目总结报告." aria-label="参考文献 R09">[R09]</a></p>
+<div class="table-wrap"><table class="wide"><thead><tr><th style="width:16%">分析层</th><th style="width:34%">需要回答的问题</th><th>为什么不能与其他层混为一谈</th></tr></thead><tbody>
+<tr><td>目标 / 属性</td><td>请求是否按协议结束；服务是否可用；损失是否有界；多久恢复；长期容量是否保持。</td><td>“可用性”和“资源健康”描述保护对象，不是故障种类；每个目标都须落到可观察承诺。</td></tr>
+<tr><td>威胁 / 运行条件</td><td>正常并发、非法输入、突发流量、资源争抢、进程失效、网络分区、版本变更、运行历史。</td><td>高负载本身不一定是故障。只有结合支持范围与服务承诺，才能判断某个结果是否违约。</td></tr>
+<tr><td>机制 / 控制方法</td><td>校验、状态机、限流、排队、隔离、复制、检查点、重试、迁移、排空、重启。</td><td>同一机制可以服务多个目标；“用了 checkpoint”不等于已证明可靠性提高。</td></tr>
+<tr><td>证据 / 评价方法</td><td>功能与状态测试、压力曲线、故障注入、长时间观测、生产事故分析、形式验证。</td><td>能生成负载不等于有判定器；能注入故障不等于有可比较的评分协议。</td></tr>
+</tbody></table></div>
+<p><strong>“正确”也必须说明层次。</strong>本报告关心请求归属、流式协议、取消后的状态、资源所有权、恢复与路由等系统性质。模型知识能力、数值精度和跨执行模式的逐 token 复现超出本文范围。部分项目用例在固定配置下比对故障前后的短探针输出，这一判据的含义和局限见<a href="#implementation">用例对照</a>。系统状态检查可以发现错路由、重复结束或永不释放资源；它不能据此宣称 logits 或语义答案已经验证。</p>
+<h3>高并发什么时候是性能问题，什么时候是可靠性问题</h3>
+<p>在支持的负载范围内比较每秒处理量和延迟，主要是在测性能与容量。负载接近上限后，若等待请求持续堆积、内存被占满、请求超时引发重试、故障副本把流量转嫁给剩余副本，就形成了资源耗尽和级联失效问题。此时问题从“最快能跑多少”转为“超过能力时能否保持有用服务、明确拒绝多余需求，并在压力解除后自行恢复”。Google SRE 把过载与级联失效作为独立工程主题，并明确提醒：不同请求成本不同，单用 QPS 描述容量可能失真。<a class="cite" href="#ref-R10" title="Google SRE (2016), Chapter 21. Handling Overload." aria-label="参考文献 R10">[R10]</a><a class="cite" href="#ref-R11" title="Google SRE (2016), Chapter 22. Addressing Cascading Failures." aria-label="参考文献 R11">[R11]</a></p>
+<div class="chain"><strong>需求增加或容量减少</strong> → 排队与在途状态增多 → 延迟增加 → 超时与重试增加 → 有效容量进一步下降。<br><strong>控制点：</strong>入口准入、有限队列、资源隔离、重试预算、及时取消，以及撤压后的恢复。</div>
+<p>因此，“容量、可扩展性、过载鲁棒性、可用性”彼此相关，但不是同义词。扩容是改变供给的机制，速度可能赶不上短时突发；限流是保护机制，被拒绝的需求仍然没有得到服务；故障切换保住了副本数量，也可能把剩余实例压垮。可靠性评价必须同时观察保护是否生效和实际完成了多少服务。性能与可靠性的联合评价也并非 LLM 新发明，Meyer 的 performability 研究早已讨论可降级系统的这一问题。<a class="cite" href="#ref-R31" title="Meyer (1980). On Evaluating the Performability of Degradable Computing Systems. IEEE TC 29(8), 720–731：作者上传全文." aria-label="参考文献 R31">[R31]</a></p>
+<h3>一个完整分析单元</h3>
+<p>对任意系统，先确定外部服务与边界，再画出请求、状态、资源和依赖的关系；接着从输入、组件故障、控制操作与时间累积寻找失效链；最后为每条链指定控制措施与可验证结果。以下五条研究线就是对这些链条的整理。一个事件可以跨线，例如“取消丢失”先违反请求状态规则，再累积成资源老化，最终引发过载。</p>
+<p>本文按保护对象归纳行业方向，分别是<a href="#track-a">请求与状态正确性</a>、<a href="#track-b">过载与资源隔离</a>、<a href="#track-c">故障隔离与恢复</a>、<a href="#track-d">运行变更安全</a>和<a href="#track-e">长期运行健康</a>。第八节再按实验主要改变的条件，将这些方向映射到项目用例。</p>
+</section>
+
+<section id="history"><div class="eyebrow">03 / 传统软件到云原生</div><h2>演进的是失效传播范围与验证对象，基本问题并没有重新发明</h2>
+<h3>传统软件：从代码有无缺陷，走向运行条件下的失效行为</h3>
+<p>软件可靠性工程长期包含缺陷预防、发现与消除、运行时容错，以及基于失效数据的定量评估。单元测试和覆盖率能说明测试做过什么，不能直接给出真实运行中的失效率；要估计运行可靠性，还必须说明用户如何使用软件，也就是 operational profile。Lyu 的路线综述特别讨论了测试环境与实际运行不一致、模型假设过强、缺少可共享失效数据的问题。对本项目的启示是：若用例是刻意挑选的高风险场景，得到的是这些场景下的表现，不能直接换算成年可用率。<a class="cite" href="#ref-R02" title="Lyu (2007). Software Reliability Engineering: A Roadmap. FOSE, 153–170." aria-label="参考文献 R02">[R02]</a></p>
+<p>传统研究没有把可靠性只等同于崩溃概率。接口鲁棒性研究会主动给异常参数，检查被测程序是有界报错、挂起还是异常退出；Ballista 即属此类。长期运行研究则发现，即使输入一直合法，泄漏、状态累积与碎片化也可能让服务逐渐退化，并研究通过局部清理、进程重启等 rejuvenation 操作恢复健康。两者分别成为 A 与 E 的直接基础。<a class="cite" href="#ref-H01" title="Ballista FTCS 1998" aria-label="参考文献 H01">[H01]</a><a class="cite" href="#ref-R05" title="Cotroneo, Natella, Pietrantuono &amp; Russo (2014). A Survey of Software Aging and Rejuvenation Studies. ACM JETC 10(1), Article 8." aria-label="参考文献 R05">[R05]</a></p>
+<h3>分布式与云服务：从一个程序失效，走向局部故障、状态和服务损失</h3>
+<p>分布式系统里，超时无法直接说明远端是没执行、执行中还是执行完但响应丢失。重试因此同时涉及可用性与重复执行风险；复制涉及故障域、状态一致性和恢复成本；节点恢复也不等于原请求恢复。云容错综述按故障来源、检测与处理方式、基础设施层次以及拓扑依赖组织技术，常把事后恢复与事前预防分开。它们提供的是机制空间，不是一套能跨所有服务通用的总分。<a class="cite" href="#ref-R03" title="Kumari &amp; Kaur (2021；2018 在线发表). A survey of fault tolerance in cloud computing. JKSUCIS 33, 1159–1176." aria-label="参考文献 R03">[R03]</a></p>
+<p>云服务还把资源调度与可靠性紧密连接起来。自动扩缩容研究关注如何在变化的需求下满足 QoS 并控制资源成本；SRE 则从用户可感知的 SLI/SLO 组织可靠性目标。两者共同说明：低延迟并不天然等于可靠性高，但<strong>当时限属于服务承诺时，超时就是需要计入的服务损失</strong>。请求成功率、长尾、拒绝和退化必须沿同一服务边界测量。<a class="cite" href="#ref-R04" title="Qu, Calheiros &amp; Buyya (2017 修订稿). Auto-scaling Web Applications in Clouds: A Taxonomy and Survey." aria-label="参考文献 R04">[R04]</a><a class="cite" href="#ref-R12" title="Google SRE Workbook (2018), Chapter 2. Implementing SLOs." aria-label="参考文献 R12">[R12]</a></p>
+<h3>云原生：自动恢复机制本身，也成为被测的软件</h3>
+<p>容器重建、健康检查、服务发现和控制器把恢复自动化，但也增加了新的状态机。一个实例正在启动、暂时过载、主动排空或真正死锁，需要不同处理；误把“暂时不宜接请求”判断成“必须重启”，会放大服务中断。Kubernetes 因而区分 startup、readiness、liveness。Sieve 进一步把控制器对集群状态的陈旧或缺失观察作为扰动，验证系统状态能否安全收敛；它报告在十个控制器中发现 46 个严重问题。这里研究的是控制闭环的可靠性，对应 D，而不是多执行几次 kill 命令。<a class="cite" href="#ref-R18" title="Kubernetes. Configure Liveness, Readiness and Startup Probes." aria-label="参考文献 R18">[R18]</a><a class="cite" href="#ref-R17" title="Sun 等 (2022). Automatic Reliability Testing For Cluster Management Controllers (Sieve). OSDI, 143–159." aria-label="参考文献 R17">[R17]</a></p>
+<p>同样，Chaos Engineering 不只是随机破坏系统：它围绕稳态假设、扰动与外部效果验证系统韧性。Filibuster 则把依赖调用失败引入已有功能测试，并约简需要执行的组合，使生产中发现的部分故障模式能够在开发阶段被触发。它说明“注入到哪里、按什么执行路径注入、用什么结果判定”比故障名称的多少更关键。<a class="cite" href="#ref-H03" title="Principles of Chaos Engineering" aria-label="参考文献 H03">[H03]</a><a class="cite" href="#ref-R16" title="Meiklejohn 等 (2021). Service-Level Fault Injection Testing (Filibuster). SoCC, 388–402." aria-label="参考文献 R16">[R16]</a></p>
+<h3>评价方法：为什么“有测试工具”仍不等于“有 benchmark”</h3>
+<p>DBench 在 2000 年代已经把被测系统、工作负载、故障负载、测量规则与实验过程分开，并要求考虑代表性、可重复性与可移植性。它明确指出：相同注入动作移到另一个系统，不一定代表等价故障。Natella 等人的故障注入综述继续讨论代表性与效率；近年的微服务 FIT 综述又分别梳理配置生成、执行与 oracle。由此可见，<strong>测试器怎样生成证据，和 benchmark 怎样让证据公平可比，是两项不同工作。</strong><a class="cite" href="#ref-R09" title="DBench（2000 年代）. Dependability Benchmarking Concepts, Chapter 1：项目总结报告." aria-label="参考文献 R09">[R09]</a><a class="cite" href="#ref-R06" title="Natella, Cotroneo &amp; Madeira (2016). Assessing Dependability with Software Fault Injection: A Survey. ACM Computing Surveys 48(3), Article 44." aria-label="参考文献 R06">[R06]</a><a class="cite" href="#ref-R07" title="Yu, Wu, Niu &amp; Nie (2025). A Systematic Literature Review on Fault Injection Testing of Microservice Systems. IEEE TSC 18(6), 4364–4385：作者复现包." aria-label="参考文献 R07">[R07]</a></p>
+<div class="table-wrap"><table class="wide reading"><thead><tr><th style="width:28%">建议作为知识入口的综述 / 原典</th><th style="width:36%">读它要解决什么问题</th><th>与本报告的关系</th></tr></thead><tbody>
+<tr><td>Avizienis 等，2004<a class="cite" href="#ref-R01" title="Avizienis, Laprie, Randell &amp; Landwehr (2004). Basic Concepts and Taxonomy of Dependable and Secure Computing. IEEE TDSC 1(1), 11–33." aria-label="参考文献 R01">[R01]</a></td><td>可靠性、可用性、故障、错误状态与服务失效如何区分。</td><td>建立目标与威胁的语言；不要拿属性名直接当实验目录。</td></tr>
+<tr><td>Lyu，2007 路线综述<a class="cite" href="#ref-R02" title="Lyu (2007). Software Reliability Engineering: A Roadmap. FOSE, 153–170." aria-label="参考文献 R02">[R02]</a></td><td>软件可靠性如何结合使用方式、测试数据、容错和模型分析。</td><td>约束结论外推；测试通过率不等于运行可靠性概率。</td></tr>
+<tr><td>Cotroneo 等，2014 老化综述<a class="cite" href="#ref-R05" title="Cotroneo, Natella, Pietrantuono &amp; Russo (2014). A Survey of Software Aging and Rejuvenation Studies. ACM JETC 10(1), Article 8." aria-label="参考文献 R05">[R05]</a></td><td>长期退化如何观测，何时清理或重启，以及代价如何权衡。</td><td>E 的研究传统；profiling 是观测手段，老化才是对象。</td></tr>
+<tr><td>Kumari &amp; Kaur，云容错综述<a class="cite" href="#ref-R03" title="Kumari &amp; Kaur (2021；2018 在线发表). A survey of fault tolerance in cloud computing. JKSUCIS 33, 1159–1176." aria-label="参考文献 R03">[R03]</a><br>Qu 等，云自动扩缩容综述<a class="cite" href="#ref-R04" title="Qu, Calheiros &amp; Buyya (2017 修订稿). Auto-scaling Web Applications in Clouds: A Taxonomy and Survey." aria-label="参考文献 R04">[R04]</a></td><td>一条梳理故障与容错；另一条梳理需求变化、容量和 QoS。</td><td>把 B 与 C 联系起来，同时避免把所有流量问题都叫容错。</td></tr>
+<tr><td>Natella 等，2016 注入综述<a class="cite" href="#ref-R06" title="Natella, Cotroneo &amp; Madeira (2016). Assessing Dependability with Software Fault Injection: A Survey. ACM Computing Surveys 48(3), Article 44." aria-label="参考文献 R06">[R06]</a><br>Yu 等，2025 微服务 FIT 综述<a class="cite" href="#ref-R07" title="Yu, Wu, Niu &amp; Nie (2025). A Systematic Literature Review on Fault Injection Testing of Microservice Systems. IEEE TSC 18(6), 4364–4385：作者复现包." aria-label="参考文献 R07">[R07]</a></td><td>怎样选注入点、执行扰动、构造判定，并控制实验成本。</td><td>研究测试方法的基础；不能把工具覆盖数当服务可靠性。</td></tr>
+<tr><td>Esen 等，2025 Chaos 综述<a class="cite" href="#ref-R08" title="Esen, Akbulut &amp; Catal (2025). Chaos experiments in microservice architectures: A systematic literature review. Computer Standards &amp; Interfaces, 104116." aria-label="参考文献 R08">[R08]</a></td><td>微服务混沌实验使用了哪些方法与工具。</td><td>补充工程生态；其工具清单不能替代统一比较协议。</td></tr>
+</tbody></table></div>
+<div class="takeaway"><strong>这段历史得出的结论：</strong>传统方法可以直接提供问题定义、失效链分析和实验设计。推理系统的新工作，应落在新的状态、依赖与运行模式上；如果只是把 CPU 压力、网络延迟、进程退出搬到推理服务器，并不足以说明研究增量。</div>
+</section>
+
+<section id="directions"><div class="eyebrow">04 / 推理服务的五条研究线</div><h2>共同目标仍是可靠服务，新增困难来自推理的状态与耦合</h2>
+<p>把推理服务看成“HTTP 请求加 GPU 计算”会遗漏关键对象。一次请求可能经历排队、prefill、KV 传输、逐步 decode、抢占与恢复，期间持有资源并向客户端持续输出。连续 batching 让不同请求共享执行批次，P/D 分离让一次请求跨组件持有状态，TP/EP 又让多个执行进程共同完成一次迭代。下面按 A–E 展开，分别讨论失效链与已有进展。</p>
+
+<article class="track" id="track-a"><h3 class="track-title"><span class="anchor-tag">A</span>请求与状态正确性：从“API 能调用”到“操作序列合法结束”</h3>
+<p><strong>保护目标。</strong>正常请求、取消、超时、客户端断开与内部异常，都应让请求进入允许的终态；同一资源不能被重复释放，结束的请求不应继续占有执行槽，另一个请求不应接收到它的响应。这些是软件状态和协议性质，与生成文本是否逐字一致无关。传统接口鲁棒性测试和分布式操作历史检查提供了方法参照；Jepsen 的核心价值之一就是对操作历史检查声明的性质，而不是以服务端没有报错代替正确。<a class="cite" href="#ref-H01" title="Ballista FTCS 1998" aria-label="参考文献 H01">[H01]</a><a class="cite" href="#ref-H04" title="Jepsen analysis method" aria-label="参考文献 H04">[H04]</a></p>
+<p><strong>推理增加的困难。</strong>客户端连接结束、前端协程结束、调度器取消和 KV 释放，发生在不同层，不能假设它们同时完成。特别是在 prefill 完成但 decode 尚未接管时，两个组件可能分别认为对方负责清理。SGLang 的公开缺陷报告中就有取消后 CPU KV 未回收、流式会话断开引起状态清理异常的案例。这证明存在具体风险链，不代表当前所有版本仍然受影响。<a class="cite" href="#ref-E03" title="SGLang CPU KV leak issue 18701" aria-label="参考文献 E03">[E03]</a><a class="cite" href="#ref-E04" title="SGLang streaming session disconnect issue 36475" aria-label="参考文献 E04">[E04]</a></p>
+<p><strong>已有进展。</strong>Dynamo 的 SGLang 取消测试已覆盖特定 prefill / handoff 时点，观察后端 abort 与取消计数，并用后续请求检查服务没有卡死。它已经超出“客户端主动断开”这一动作本身。另一方面，这些断言不自动证明所有层级资源都回收，也不证明每一种取消与完成竞态都覆盖。<a class="cite" href="#ref-C02" title="Dynamo SGLang cancellation tests" aria-label="参考文献 C02">[C02]</a></p>
+<p><strong>评价应落在哪里。</strong>有效用例需要明确进入了哪个阶段，记录请求标识和终态，检查资源所有权最终收敛，再执行后续容量探测。不同引擎可以用不同内部事件实现同一外部合同；不应强迫它们拥有相同日志字符串。<strong>A 的成熟度判断：</strong>已有工业回归测试与真实缺陷，继续做单一取消样例的研究价值有限；把状态转换覆盖与资源、后续服务效果连接起来，才值得进一步验证。</p>
+</article>
+
+<article class="track" id="track-b"><h3 class="track-title"><span class="anchor-tag">B</span>过载与资源隔离：从峰值吞吐到失稳边界与撤压恢复</h3>
+<p><strong>保护目标。</strong>系统在突发需求、低可用资源或邻居争抢下，不应进入无限排队、重试放大或不可恢复的拥塞；有条件地拒绝部分请求，是合法的保护策略，但不是完成了这些请求。传统服务已经有成熟的研究脉络：DAGOR 协调微服务间的卸载与公平性；Breakwater 用容量 credit 把一部分压力挡在服务端之外，并评价突发后的收敛；Rajomon 把协同控制推进到微服务调用图。它们说明“过载下保住多少有效服务”是明确研究对象。<a class="cite" href="#ref-R13" title="DAGOR (2018). Overload Control for Scaling WeChat Microservices. SoCC：作者主页." aria-label="参考文献 R13">[R13]</a><a class="cite" href="#ref-R14" title="Cho 等 (2020). Overload Control for µs-scale RPCs with Breakwater. OSDI, 299–314." aria-label="参考文献 R14">[R14]</a><a class="cite" href="#ref-R15" title="Xing 等 (2025). Rajomon: Decentralized and Coordinated Overload Control for Latency-Sensitive Microservices. NSDI." aria-label="参考文献 R15">[R15]</a></p>
+<p><strong>推理增加的困难。</strong>同样并发数下，短 prompt、长 prompt、长输出和共享前缀可能产生完全不同的计算与 KV 压力。prefill 的大计算批次还会影响正在 decode 的请求。只限制每个调度迭代的 batch 大小，不能保证入口队列有界；只比较完成请求的平均延迟，又可能掩盖大批被拒绝或长时间未完成的请求。</p>
+<p><strong>已有进展。</strong>SOLA（MLSys 2025）用请求与系统状态调整调度，平衡 TTFT 和 TPOT；JITServe（NSDI 2026）进一步面向异质 SLO 和不精确的请求信息，优化有效服务量。这些是 SLO 调度研究，不能自动作为故障后恢复和长稳结论。工业上，vLLM 文档已区分执行侧的序列限制与 API 层的在途/队列限制；Ray Serve 也提供显式队列上限与背压。<a class="cite" href="#ref-R20" title="Hong 等 (2025). SOLA: Optimizing SLO Attainment for Large Language Model Serving with State-Aware Scheduling. MLSys 7." aria-label="参考文献 R20">[R20]</a><a class="cite" href="#ref-R21" title="Zhang 等 (2026). JITServe: SLO-aware LLM Serving with Imprecise Request Information. NSDI, 825–848." aria-label="参考文献 R21">[R21]</a><a class="cite" href="#ref-R26" title="vLLM. Engine Arguments：请求准入与队列参数." aria-label="参考文献 R26">[R26]</a><a class="cite" href="#ref-R28" title="Ray Serve. Best practices in production：Load shedding." aria-label="参考文献 R28">[R28]</a></p>
+<p><strong>评价应落在哪里。</strong>需要“上升—维持—下降”的负载过程，同时记录所提供需求、准入、拒绝、超时、完成及持续排队量。健康工况给出容量基线，过载段检验服务是否坍塌，撤压段检查积压、资源和服务是否恢复；隔离实验再看受压流量是否伤及受保护流量。<strong>B 的成熟度判断：</strong>调度与 SLO 优化很活跃，限流和背压也已落地；研究机会不在重新定义 goodput，而在检验这些机制组合起来是否真的稳定，特别是取消、重试、KV 压力与撤压的全过程。</p>
+</article>
+
+<article class="track" id="track-c"><h3 class="track-title"><span class="anchor-tag">C</span>局部故障与恢复：把请求进度、剩余服务和完整容量分别看待</h3>
+<p><strong>保护目标。</strong>一个组件故障后，需要分别问：故障域外请求能否继续；受影响的在途请求能否按约定终止或续传；新的请求何时能完成；服务容量何时恢复。故障隔离、请求恢复与容量恢复相互关联，但不能用其中一个替代另一个。</p>
+<p><strong>推理增加的困难。</strong>DP 副本通常有独立请求，摘除副本可减少影响范围；TP/EP 的成员却共同参与一次计算，某个 rank 卡住会阻断 collective。重新建好通信组，还需要权重、专家位置、KV 与调度状态相互匹配。设备仍可访问与设备已经失去，又决定了能否复用 GPU 中的状态。故障模型必须区分进程退出、进程挂起、链路失败、GPU 失效和节点丢失。</p>
+<p><strong>已有进展。</strong>vLLM 的 EP 恢复接口已给出具体前提：特定通信后端与运行器、缩容所需冗余专家槽、原检查点，以及外部协调器。缩容恢复保住剩余服务，不会自动恢复被移除的容量。SGLang 已合入 DP 层容错工作；Mooncake 也在推进 EP 通信层的失败检测与成员变化。它们都应按支持的模型、拓扑和版本理解，而不是泛化为“掉任意一张卡都能继续”。<a class="cite" href="#ref-I05" title="vLLM expert parallel fault tolerance" aria-label="参考文献 I05">[I05]</a><a class="cite" href="#ref-I08" title="SGLang merged DP fault tolerance PR 11657" aria-label="参考文献 I08">[I08]</a><a class="cite" href="#ref-I09" title="Mooncake official integrations and Elastic EP" aria-label="参考文献 I09">[I09]</a></p>
+<p><strong>评价应落在哪里。</strong>同一次故障至少要分别报告目标请求、故障域外请求与恢复后新请求；观察故障是否真正命中正在执行的组件，而不仅是注入命令成功。缩容后的服务参照应是健康的剩余拓扑，完整容量恢复则另立目标。<strong>C 的成熟度判断：</strong>已有多条恢复机制和真实实现，最需要建立的是不同恢复承诺的可比较证据。第六节按“保存什么状态、承受什么故障、恢复哪种能力”逐项对照论文。</p>
+</article>
+
+<article class="track" id="track-d"><h3 class="track-title"><span class="anchor-tag">D</span>运行变更安全：无故障的正常操作也可能破坏服务</h3>
+<p><strong>保护目标。</strong>扩缩容、滚动发布、主动排空、暂停与恢复属于正常操作。可靠性问题是操作期间是否遵守接纳和退出顺序，是否误路由到未准备好的实例，以及在途状态是否被提前删除。传统云原生研究已经表明，控制器与健康检查本身需要独立验证。<a class="cite" href="#ref-R17" title="Sun 等 (2022). Automatic Reliability Testing For Cluster Management Controllers (Sieve). OSDI, 143–159." aria-label="参考文献 R17">[R17]</a><a class="cite" href="#ref-R18" title="Kubernetes. Configure Liveness, Readiness and Startup Probes." aria-label="参考文献 R18">[R18]</a></p>
+<p><strong>推理增加的困难。</strong>P/D 分离后，prefill 的本地计算完成，不意味着其 KV 已经被 decode 取走。此时按一般“无本地请求即可退出”的规则排空，仍可能破坏其他节点上的请求。滚动升级还可能让新旧版本在 KV 布局和传输协议上不兼容。llm-d 的安全发布指南因此使用跨角色 revision、路由筛选与 graceful drain，并明确部分 prefill KV 交接仍依赖等待窗口缓解。相关 rollout 筛选插件标为 Alpha。<a class="cite" href="#ref-R29" title="llm-d v1.0. Safe Rollouts of Disaggregated Deployments with DisaggregatedSet." aria-label="参考文献 R29">[R29]</a></p>
+<p><strong>已有进展与验证位置。</strong>Dynamo 的 graceful shutdown 将停止接新流量、等待在途请求、超时后的取消或迁移以及资源清理串起来，并区分排空期间的 readiness 与 liveness。这给出了可检验的顺序合同。验证时应让旧请求持续执行，同时触发变更并发送新请求，检查版本配对、路由退出与依赖状态的完成顺序。单测一个进程的退出码，覆盖不了该目标。<a class="cite" href="#ref-R25" title="NVIDIA Dynamo v1.6.1. Graceful Shutdown." aria-label="参考文献 R25">[R25]</a></p>
+<p><strong>D 的成熟度判断：</strong>传统操作机制成熟，推理状态相关的版本协调与跨角色排空正在形成明确实现。它与故障注入互补：如果只在“发生故障”时才测试变更，就会漏掉日常发布和缩容造成的服务中断。</p>
+</article>
+
+<article class="track" id="track-e"><h3 class="track-title"><span class="anchor-tag">E</span>长期运行健康：把状态累积与正常缓存增长区分开</h3>
+<p><strong>保护目标。</strong>在可比负载下，系统经过大量请求与状态转换后，资源不应无限累积，可服务容量不应持续下降。问题来自历史依赖，不是简单的“运行时间长”。例如请求正常完成可以不泄漏，而取消、offload、迁移或重复发布路径可能留下残留；单次只损失很小，反复发生才耗尽资源。</p>
+<p><strong>已有直接研究。</strong>Cotroneo 与 Cukic 的 2026 预印本对六种部署/负载配置各运行 36 小时，合计 216 引擎小时，同时观测客户端、进程和 GPU，并进行自相关与多重检验修正。其主要观察是小幅进程私有内存增长；在该窗口内没有服务崩溃，GPU 显存也未呈显著趋势。这是推理老化已有直接研究的证据，不能用来证明普遍存在严重 GPU 泄漏。<a class="cite" href="#ref-R19" title="Cotroneo &amp; Cukic (2026). Characterizing Software Aging in GPU-Based LLM Serving Systems. arXiv:2606.11916v1." aria-label="参考文献 R19">[R19]</a></p>
+<p><strong>需要怎样进一步判断。</strong>统计趋势是预警信号，尚不是泄漏对象的定位，也不等于实际服务后果。对我们而言，需要补上“什么操作累积了不可回收状态—何时减少可用资源—是否降低可服务能力”的联系。不同实现的 allocator、缓存保留与预分配策略不同，不能把进程或 GPU 占用没有回到启动值直接判成泄漏。PyTorch 官方文档也区分张量实际占用与缓存分配器保留的显存。<a class="cite" href="#ref-T02" title="PyTorch CUDA memory management" aria-label="参考文献 T02">[T02]</a></p>
+<p><strong>评价应落在哪里。</strong>固定预热，重复可比工作循环，在明确的排空窗口检查资源账本，再做相同负载的容量探测；同时保留真实长时间运行，避免“加速循环”只触发特定异常路径。<strong>E 的成熟度判断：</strong>已有传统方法、直接实证与工程缺陷；仍值得做的是资源趋势到服务影响的可验证联系，以及跨实现可解释的长期对照。不能再以“首次做推理长稳”定位。</p>
+</article>
+<div class="takeaway"><strong>五条线的共同结论：</strong>推理可靠性不是另起一套属性体系。新增内容在于请求持有的状态更长、资源在多个层级转移、并行执行和控制操作更紧密耦合。因此，最有辨识力的实验对象往往是这些连接处，而不是孤立的压力或故障名称。</div>
+</section>
+
+<section id="industrial"><div class="eyebrow">05 / 工业项目做到哪一步</div><h2>先看谁负责哪一层，再看承诺和测试是否闭合</h2>
+<p>vLLM、SGLang、TensorRT-LLM 主要承担引擎执行；Dynamo、llm-d、Ray Serve 还组织入口、路由、扩缩容与恢复。一个框架可以包住另一个引擎，因此它们不天然是同层竞争者。评价“引擎可靠性”必须声明边界：测裸引擎，还是测某个确定的部署组合。否则，外部控制器完成的恢复会被误记到引擎能力里，外层重试也可能掩盖内部故障。</p>
+<h3>Dynamo：沿请求路径安排不同的可靠性职责</h3>
+<div class="stack" aria-label="Dynamo 可靠性职责分层"><div class="layer">入口与路由</div><div class="desc"><strong>B 过载保护：</strong>限制进入引擎的工作，排队或拒绝；<strong>C 故障隔离：</strong>临时抑制失败 worker，重新选择目的地。</div><div class="layer">请求运行时</div><div class="desc"><strong>A 取消传播：</strong>父子请求上下文传递取消；<strong>C 请求迁移：</strong>积累输出状态、调整预算、重发请求。</div><div class="layer">Backend / 引擎</div><div class="desc">真正停止计算、清理请求状态、归还 KV 和执行资源。运行时收到取消信号，并不自动证明引擎完成了这些动作。</div><div class="layer">Worker / 进程生命周期</div><div class="desc"><strong>D 安全退出：</strong>摘除入口、排空在途请求、超时处理；<strong>C 容量恢复：</strong>符合条件时复用 GPU 权重并切换备用引擎。</div><div class="layer">部署与依赖</div><div class="desc">Kubernetes、服务发现、通信和硬件健康处理。依赖故障最终仍要通过请求与服务容量验证。</div></div>
+<p class="caption">图 1：依据 Dynamo 官方架构整理的职责图。表示机制所在位置，不表示每个后端、拓扑和版本都支持全部能力。<a class="cite" href="#ref-I02" title="Dynamo fault tolerance overview v1.2.1" aria-label="参考文献 I02">[I02]</a><a class="cite" href="#ref-R22" title="NVIDIA Dynamo. Admission Control Architecture（dev 文档）." aria-label="参考文献 R22">[R22]</a><a class="cite" href="#ref-R23" title="NVIDIA Dynamo v1.6.1. Request Migration Architecture." aria-label="参考文献 R23">[R23]</a><a class="cite" href="#ref-R33" title="NVIDIA Dynamo v1.6.1. Request Cancellation Architecture." aria-label="参考文献 R33">[R33]</a><a class="cite" href="#ref-R25" title="NVIDIA Dynamo v1.6.1. Graceful Shutdown." aria-label="参考文献 R25">[R25]</a><a class="cite" href="#ref-I03" title="Dynamo shadow failover v1.5.1" aria-label="参考文献 I03">[I03]</a></p>
+<h4>A：取消是分层协作，不是关闭一个客户端 socket</h4>
+<p>前端检测客户端断开后取消请求上下文，取消沿父子上下文传播到下游；worker 可以通过控制消息或上游连接断开获知取消，但引擎仍须主动处理状态并停止执行。官方文档特别说明，运行时取消计数记录的是收到信号，不是引擎已经 abort。于是验证链自然应是“客户端意图—后端收到—执行终止—资源归还—后续服务正常”。这为本项目提供了现成观察点，也说明只采一个取消 counter 为什么不够。<a class="cite" href="#ref-R33" title="NVIDIA Dynamo v1.6.1. Request Cancellation Architecture." aria-label="参考文献 R33">[R33]</a></p>
+<h4>C：迁移通过重建请求延续输出，保护目标是请求进度</h4>
+<p>Migrator 位于前端与后端之间，积累 prompt 和已经生成的 token，扣减剩余生成预算；连接失败或流中出现可迁移错误时，它在限制次数内重新发起请求，让健康 worker 根据累计上下文继续。这条机制主要保存可重建的请求状态，不能解释成“原 worker 的全部 GPU KV 被无损搬走”。因此，其代价包括故障检测、重新路由、上下文重算和恢复后的等待。<a class="cite" href="#ref-R23" title="NVIDIA Dynamo v1.6.1. Request Migration Architecture." aria-label="参考文献 R23">[R23]</a></p>
+<p>更关键的是适用边界：迁移默认关闭；总序列长度上限会让某些请求退出保护范围；多 choice 请求与 guided decoding 当前不支持迁移。前者需要各 choice 的独立状态，后者还涉及解码状态机进度。<strong>这些限制不是可忽略的参数细节，而是可用性合同的定义：</strong>基准必须知道哪些请求承诺续传，哪些只承诺返回明确错误，不能统一要求“所有请求都恢复”。<a class="cite" href="#ref-R24" title="NVIDIA Dynamo v1.6.1. Request Migration：启用与已知限制." aria-label="参考文献 R24">[R24]</a></p>
+<h4>B 与 D：防止系统把可控变化放大成失效</h4>
+<p>准入控制开发文档描述了 worker gate：限制引擎内请求与等待首个输出的请求，用有界 FIFO 承接短时积压，满时拒绝；取消或完成会释放对应名额。文档也明确，没有因此获得排队时限保证，跨请求类的优先级与公平性属于后续规划。这里已存在具体保护机制，但“配置了上限”和“在异质负载下持续保持 SLO”仍是不同证据等级。<a class="cite" href="#ref-R22" title="NVIDIA Dynamo. Admission Control Architecture（dev 文档）." aria-label="参考文献 R22">[R22]</a></p>
+<p>安全退出则遵循停止新流量、排空、超时后的取消/允许时迁移、清理退出的顺序。Shadow Engine 保护另一种目标：当节点与 GPU 尚好而引擎进程失效时，备用进程复用常驻权重，缩短容量不可用窗口；其 v1.5.1 文档将它列为 opt-in preview，且不保护在途请求或 KV。不能把“快切换引擎”和“流式请求不中断”合并成同一项能力。<a class="cite" href="#ref-R25" title="NVIDIA Dynamo v1.6.1. Graceful Shutdown." aria-label="参考文献 R25">[R25]</a><a class="cite" href="#ref-I03" title="Dynamo shadow failover v1.5.1" aria-label="参考文献 I03">[I03]</a></p>
+<h4>已有测试有多实在</h4>
+<p>公开迁移测试会识别实际承载目标请求的 worker，确认请求仍在进行时再使 worker 退出，并检查迁移统计；部分路径还确认替代 worker 收到同一请求标识和完成后续生成。取消测试覆盖特定状态边界，检查 abort、计数与后续服务。部署测试设施还组织正常、过载、恢复阶段。这些足以说明它是可复用的工业测试基础，而不只是文档愿景。<a class="cite" href="#ref-C01" title="Dynamo migration test assertions" aria-label="参考文献 C01">[C01]</a><a class="cite" href="#ref-C02" title="Dynamo SGLang cancellation tests" aria-label="参考文献 C02">[C02]</a><a class="cite" href="#ref-I01" title="Dynamo fault tolerance testing" aria-label="参考文献 I01">[I01]</a></p>
+<p>但测试存在不等于已经形成独立的跨系统可靠性基准。仍须核对后端能力矩阵、实际运行结果与判据。例如文档中的部分 GPU 注入是向系统日志写入故障事件，用来触发检测与处理链；它不等价于真实设备已经不可计算。我们的增量必须建立在现有测试之上，例如补齐资源归还和故障后服务曲线，而不能再以“实现 kill 与重试”自称空白。<a class="cite" href="#ref-I01" title="Dynamo fault tolerance testing" aria-label="参考文献 I01">[I01]</a><a class="cite" href="#ref-I07" title="Dynamo fault tolerance source README" aria-label="参考文献 I07">[I07]</a></p>
+
+<h3>其他工业路线：实现位置不同，评价对象也应不同</h3>
+<div class="table-wrap"><table class="wide"><thead><tr><th style="width:17%">系统 / 所在层</th><th style="width:30%">已公开的具体工作</th><th style="width:25%">成熟度与边界</th><th>对 benchmark 的直接启示</th></tr></thead><tbody>
+<tr><td>vLLM / 执行引擎<br><span class="tag">B、C</span></td><td>入口队列限制；EP 故障后的 retry / scale-down；显式 apply / status 协调接口。<a class="cite" href="#ref-R26" title="vLLM. Engine Arguments：请求准入与队列参数." aria-label="参考文献 R26">[R26]</a><a class="cite" href="#ref-I05" title="vLLM expert parallel fault tolerance" aria-label="参考文献 I05">[I05]</a></td><td>已写入官方使用文档；依赖特定后端与资源前提。202 表示受理，全部参与方 healthy 后才能恢复流量。</td><td>可测恢复状态机、剩余拓扑服务和容量；不能把“API 返回成功”当验收。</td></tr>
+<tr><td>SGLang + Mooncake / 引擎与通信<br><span class="tag">C</span></td><td>DP 层容错代码已合入；通信组件公开 EP 成员与容错相关集成。<a class="cite" href="#ref-I08" title="SGLang merged DP fault tolerance PR 11657" aria-label="参考文献 I08">[I08]</a><a class="cite" href="#ref-I09" title="Mooncake official integrations and Elastic EP" aria-label="参考文献 I09">[I09]</a></td><td>支持范围受并行方式与组件版本约束；不是任意模型、任意 rank 都可移除。</td><td>把故障域、通信恢复与模型状态一致提交分开验证。</td></tr>
+<tr><td>vLLM-Omni / 多阶段服务<br><span class="tag">A、C、D</span></td><td>按 Serve / Engine / Worker / GPU 划分注入位置，列出有载/空载退出、清理、健康和 OOM 等行为。<a class="cite" href="#ref-I04" title="vLLM-Omni failure modes" aria-label="参考文献 I04">[I04]</a></td><td>部分合同就是明确失败与完整清理；矩阵包含预期与覆盖状态，不是统一“全部通过”的结果榜。</td><td>可借用层次和预期行为写法；检查某层失败是否拖死其他阶段。</td></tr>
+<tr><td>Ray Serve / 服务编排<br><span class="tag">B、C、D</span></td><td>背压、队列限制、健康检查与副本重建；控制器和 GCS 故障的配置及演练方法。<a class="cite" href="#ref-R27" title="Ray Serve. Add End-to-End Fault Tolerance." aria-label="参考文献 R27">[R27]</a><a class="cite" href="#ref-R28" title="Ray Serve. Best practices in production：Load shedding." aria-label="参考文献 R28">[R28]</a></td><td>控制器失效时，存量副本可继续服务，但健康管理和自动扩缩容暂停；头节点恢复还取决于 GCS 容错配置。</td><td>区分数据面继续服务和控制面恢复；不能把通用副本重建当成 KV 续传。</td></tr>
+<tr><td>llm-d / Kubernetes 推理编排<br><span class="tag">C、D</span></td><td>跨 P/D 角色的版本分组、路由筛选与排空；IRO 提案讨论硬件修复与引擎响应顺序。<a class="cite" href="#ref-R29" title="llm-d v1.0. Safe Rollouts of Disaggregated Deployments with DisaggregatedSet." aria-label="参考文献 R29">[R29]</a><a class="cite" href="#ref-R30" title="llm-d v0.7 proposal. Inference Resilience Operator：wide-EP 硬件恢复协调." aria-label="参考文献 R30">[R30]</a></td><td>安全发布已有操作指南，部分插件 Alpha；所引 IRO 为 v0.7 提案，不据此断言当前实现状态。</td><td>可评价正常发布与缩容的服务连续性；恢复协调应测端到端顺序，而非只测节点被重启。</td></tr>
+<tr><td>TensorRT-LLM / 评测需求<br><span class="tag draft">开放 RFC</span></td><td>公开提议在 P/D、KV 交接、取消与生命周期路径上提供确定性故障注入。<a class="cite" href="#ref-I06" title="TensorRT-LLM deterministic FI RFC 18450" aria-label="参考文献 I06">[I06]</a></td><td>需求与设计证据；不是已发布通用测试套件。</td><td>说明关键边界可控触发有工程需求；其落地仍需我们或上游验证。</td></tr>
+</tbody></table></div>
+<div class="takeaway"><strong>工业现状的判断：</strong>已有工作同时覆盖“保护机制”和“项目内验证”，不能笼统说行业还停留在性能测试。尚需独立建立的是不同部署组合在相同合同下的行为与代价比较；现有文档和源码提供了起点，也对新 benchmark 的增量提出了更高要求。</div>
+</section>
+
+<section id="recovery"><div class="eyebrow">06 / 恢复论文提供什么证据</div><h2>论文不是一列“恢复快了几倍”，而是不同恢复目标的实验样板</h2>
+<p>恢复研究最容易混淆三类目标：保存已做的工作、尽快完成第一条恢复请求，以及恢复可持续服务容量。前两类减少某些请求的损失，第三类影响整个服务的供给。再加入“故障前是否有通知”“设备内存能否保留”“有没有备机或冗余状态”，不同论文的倍率就不具备直接横向排序的条件。</p>
+<p><strong>同一篇论文里就能看到指标终点的差别。</strong>AnchorTP 表 I 在 Qwen3-30B-A3B、TP 由 4 降至 2、故障注入点位于请求流 25% 的条件下，报告其 TFS 为 4.48 ± 0.35 秒，重新加载基线为 48.43 ± 2.95 秒。两者从首次成功到稳定峰值吞吐的 TTP 又分别为 6.23 ± 0.82 秒和 14.15 ± 1.74 秒。用首个成功响应判定“恢复”，会遗漏后一个阶段。两项数字也都没有直接给出故障发生时每条在途流的结局。<a class="cite" href="#ref-P04" title="AnchorTP DATE 2026" aria-label="参考文献 P04">[P04]</a></p>
+<div class="table-wrap"><table class="wide"><thead><tr><th style="width:17%">工作与状态</th><th style="width:27%">机制与故障前提</th><th style="width:27%">实验说明了什么</th><th>可以转化成什么比较问题</th></tr></thead><tbody>
+<tr><td>SpotServe<br>ASPLOS 2024<a class="cite" href="#ref-P01" title="SpotServe ASPLOS 2024" aria-label="参考文献 P01">[P01]</a><a class="cite" href="#ref-P02" title="SpotServe artifact" aria-label="参考文献 P02">[P02]</a></td><td>面向可抢占实例，在资源变化与通知条件下做执行配置调整和状态迁移。</td><td>说明推理服务可以主动处理资源撤回；工件的延迟实验使用随机权重，不能据此证明输出内容正确恢复。</td><td><strong>C / D：</strong>预告撤回与突然失效分别测；固定通知窗口，比较服务损失与重配置代价。</td></tr>
+<tr><td>DéjàVu<br>ICML 2024<a class="cite" href="#ref-P03" title="DejaVu ICML 2024" aria-label="参考文献 P03">[P03]</a></td><td>用 KV 流式传输与复制支持推理拆分、状态管理和故障恢复。</td><td>把 KV 状态保护与服务结构联系起来；不是一套覆盖所有引擎的可靠性评测规范。</td><td><strong>C：</strong>同一在途恢复合同下，比较复制开销、重算量及故障后的完成表现。</td></tr>
+<tr><td>GhostServe<br>MLSys 2026<a class="cite" href="#ref-P10" title="GhostServe MLSys 2026 proceedings" aria-label="参考文献 P10">[P10]</a></td><td>将 KV 的纠删码校验分片存到主机内存，设备失效后重建丢失部分。</td><td>报告单 batch 恢复与故障下响应延迟收益；其恢复模型依赖可用的校验与存活状态。</td><td><strong>C：</strong>与重算、复制等保护方式在相同失效范围下比较；记录保护成本和可恢复范围。</td></tr>
+<tr><td>AnchorTP<br>DATE 2026<a class="cite" href="#ref-P04" title="AnchorTP DATE 2026" aria-label="参考文献 P04">[P04]</a></td><td>把 GPU 状态与执行进程生命周期解耦，结合弹性 TP 迁移与重配置。</td><td>用首次服务与达到目标性能等指标区分恢复阶段，展示复用存活状态的收益。</td><td><strong>C / D：</strong>区分状态仍在与状态丢失；测首次成功和持续容量，不只测重新启动用时。</td></tr>
+<tr><td>Dynamo 快速恢复<br>2026 预印本<a class="cite" href="#ref-P09" title="Dynamo fast recovery preprint" aria-label="参考文献 P09">[P09]</a></td><td>GMS 保存并共享只读权重，Snapshot / Shadow Engine 减少初始化或切换成本；重点是设备仍存活的进程故障。</td><td>四个模型的实验中恢复低于 7 秒，较 warm restart 快 13–29 倍，另需每 GPU 4–8 GiB；18 周故障轨迹用于估计容量收益。</td><td><strong>C：</strong>恢复容量损失与额外资源一起报告；不能把该结果外推到节点丢失或在途 KV 续传。</td></tr>
+</tbody></table></div>
+<p><strong>这些工作为什么能支持 benchmark 的合理性？</strong>它们共同表明可靠性取舍已经成为可实现、可量化的系统设计问题：保 token 还是保 KV，复用权重还是重载，预留冗余还是失败后重算，都会改变正常开销、失效范围和恢复代价。既然存在这些可选设计，就存在独立比较它们的实际需求。这个需求不依赖“此前无人研究”；相反，机制越多，评价合同越需要清楚。</p>
+<p><strong>它们还不能替我们完成什么？</strong>论文通常围绕自身机制选择故障、基线和指标。这能证明作者在其设定下的改进，却不自动证明不同系统在同等保护范围下谁更可靠。因此，本项目可以复用机制类别、触发条件与分阶段指标，再统一外部 workload、资源预算、故障生效判定和输出协议合同。若只摘录各论文的最好倍率，既得不到可比较结论，也无法为我们的模型建立依据。</p>
+<div class="takeaway"><strong>对应 A–E 的证据链：</strong>C 已有多种状态保护与恢复设计；D 的预告变更也已有研究。由此推导的工作是“把不同保护选择置于明确合同下比较”，不是“第一次研究推理容错”。B 和 E 则检查这些保护机制在负载与长期运行下是否带来新的资源和服务代价。</div>
+</section>
+
+<section id="ecosystem"><div class="eyebrow">07 / 评测生态与复用边界</div><h2>被测对象、工作负载、测试器与评价规范，各有位置</h2>
+<p>一个完整评测过程需要四类输入：确定的被测部署、合法或异常的操作序列、需要施加的条件变化，以及判断结果的服务合同。负载数据可以帮助生成请求，工具可以负责发送或注入，但只有把结果判定、重复规则、统计方法与适用边界补齐，才形成可复用 benchmark。下面按角色组织资产，避免把数据集和引擎列成同类对手。</p>
+<div class="table-wrap"><table class="wide role-table"><thead><tr><th style="width:16%">角色</th><th style="width:24%">代表资产</th><th style="width:30%">能直接提供什么</th><th>仍需补什么</th></tr></thead><tbody>
+<tr><td>被测系统</td><td>vLLM / SGLang；Dynamo + 指定引擎；llm-d + 指定引擎；Ray Serve + 指定模型服务</td><td>具体软件能力与配置，是实验的处理对象。</td><td>明确边界、版本、并行拓扑与资源预算，避免把不同部署层混比。</td></tr>
+<tr><td>需求与工作负载数据</td><td>BurstGPT<a class="cite" href="#ref-B02" title="BurstGPT v5" aria-label="参考文献 B02">[B02]</a></td><td>真实请求轨迹，为到达过程、长度分布和会话特征提供依据。</td><td>不自带故障注入或判分；也不包含所有取消、迁移与资源释放状态。不能与引擎排同一排行榜。</td></tr>
+<tr><td>流量执行与性能测量</td><td>inference-perf、AIPerf、GuideLLM<a class="cite" href="#ref-B03" title="inference-perf" aria-label="参考文献 B03">[B03]</a><a class="cite" href="#ref-B04" title="AIPerf cancellation" aria-label="参考文献 B04">[B04]</a><a class="cite" href="#ref-B05" title="GuideLLM goodput" aria-label="参考文献 B05">[B05]</a></td><td>按负载计划发送请求、记录延迟与吞吐；部分支持取消或 goodput 计算。</td><td>补服务端状态与资源证据。客户端断开成功不等于后端停止计算。</td></tr>
+<tr><td>通用扰动执行</td><td>Chaos Mesh<a class="cite" href="#ref-T01" title="Chaos Mesh stress chaos" aria-label="参考文献 T01">[T01]</a></td><td>资源压力、网络等系统级实验条件的执行能力。</td><td>证明扰动命中实际推理路径；定义该条件下应保住什么。</td></tr>
+<tr><td>项目内回归与机制测试</td><td>Dynamo 容错测试、vLLM-Omni 行为矩阵<a class="cite" href="#ref-I07" title="Dynamo fault tolerance source README" aria-label="参考文献 I07">[I07]</a><a class="cite" href="#ref-I04" title="vLLM-Omni failure modes" aria-label="参考文献 I04">[I04]</a></td><td>阶段触发、断言、后端适配和具体失败合同；可以直接借鉴用例结构。</td><td>跨系统合同、代表性选择、资源公平性、长稳与独立校准。</td></tr>
+<tr><td>规范化性能评测</td><td>MLPerf Inference Datacenter<a class="cite" href="#ref-B01" title="MLPerf Inference Datacenter" aria-label="参考文献 B01">[B01]</a></td><td>固定工作负载、运行规则和结果报告的组织经验。</td><td>其性能成绩不直接回答取消清理、故障恢复或状态累积；不据此否定 MLCommons 其他工作。</td></tr>
+<tr><td>缺陷与事故证据</td><td>929 个推理引擎 bug 的实证研究；生产推理事故研究<a class="cite" href="#ref-E01" title="929 inference engine bugs TOSEM" aria-label="参考文献 E01">[E01]</a><a class="cite" href="#ref-E02" title="Production inference incidents" aria-label="参考文献 E02">[E02]</a></td><td>帮助选故障链、典型症状与风险路径，避免用例只按容易注入来挑。</td><td>静态记录需变成可执行与可验证用例； issue 数和单组织事故分布不能当全行业失效率。</td></tr>
+</tbody></table></div>
+<h3>怎样复用才会产生研究增量</h3>
+<p>流量工具、基础注入器与已有的后端观察接口应优先复用；自己的工作集中在<strong>服务合同、状态覆盖、判定器和比较协议</strong>。例如从 BurstGPT 取得负载形状，用负载器复现，在确定的请求阶段触发取消或 worker 失效，再用独立的请求历史和资源检查验证结果。数据负责代表性，工具负责执行，判定器负责语义，比较协议负责公平性，每一层可以单独审查。</p>
+<p>这也让“现状到哪一步”变得可判断：B 已有成熟负载与 SLO 工具，A/C 有项目级回归测试，D 有部署流程与部分状态协调，E 有早期直接实证。公开材料尚不足以建立一个覆盖这些层次、跨多个部署栈验证过的统一可靠性排序；<strong>这是本次检索的证据边界，不是对全行业不存在此类体系的证明。</strong></p>
+</section>
+
+<section id="harness"><div class="eyebrow">07.1 / Harness 与 Benchmark 的分工</div><h2>从实验描述、执行历史到独立判定：三个项目的原理与可复用范式</h2>
+<p>上一节区分了被测系统、负载、注入器与评测协议；这里进一步回答它们怎样合作。Chaos Toolkit、Jepsen、Chaos Mesh 都提供实验执行能力，但各自最值得借鉴的部分不同：<strong>Chaos Toolkit 把一次实验写成可解释的协议，Jepsen 把操作执行与历史判定分开，Chaos Mesh 把基础设施扰动交给 Kubernetes 控制器执行。</strong>三者有功能重叠，并不是必须一起部署的固定技术栈。下面先读懂原理，再推导适合本项目的组合方式。<a class="cite" href="#ref-S01" title="Chaos Toolkit. An Open API for Chaos Engineering Experiments." aria-label="参考文献 S01">[S01]</a><a class="cite" href="#ref-S07" title="Jepsen 0.3.11 API. jepsen.core." aria-label="参考文献 S07">[S07]</a><a class="cite" href="#ref-S12" title="Chaos Mesh 2.8.8. Architecture overview." aria-label="参考文献 S12">[S12]</a></p>
+<p class="small">工具资料的访问日期为 2026-11-12。Chaos Mesh 按访问时 2.8.8 文档描述；Jepsen 的 core/checker 页面标注 0.3.11，generator 页面标注 0.3.8，仅据后者解释组合原理。代码为本文编写的教学样例，自定义模块与示意数据均有标注，没有实际注入故障或运行推理服务。</p>
+<div class="section-links"><a href="#harness-roles">分工与证据链</a><a href="#harness-toolkit">Chaos Toolkit</a><a href="#harness-jepsen">Jepsen</a><a href="#harness-mesh">Chaos Mesh</a><a href="#harness-case">贯穿样例</a><a href="#harness-patterns">参考范式与取舍</a></div>
+
+<article id="harness-roles"><h3>7.1.1 分工：谁决定问题，谁执行，谁判断</h3>
+<p><strong>Harness 是执行与测量装置，benchmark 是可重复比较所依据的规则和用例集合。</strong>这是一种职责划分，不是规定必须拆成几个程序。一个项目可以同时提供两者，一份实验文件也可以携带判据；关键在于换引擎、换执行后端或升级 checker 时，仍能分清改变的是实验条件、采集方式，还是“什么算通过”。</p>
+<div class="table-wrap"><table class="wide"><thead><tr><th style="width:19%">职责</th><th style="width:38%">具体承担什么</th><th>不能用它替代什么</th></tr></thead><tbody>
+<tr><td>Benchmark 规范</td><td>支持矩阵、请求/扰动分布、资源预算、恢复合同、观测窗口、指标分母、重复运行与报告规则。</td><td>“采用同一份 YAML”不能保证两个拓扑承受了等价故障。</td></tr>
+<tr><td>Harness 与 adapter</td><td>运行负载，把逻辑操作映射到引擎/基础设施接口；确认阶段、目标和实际生效；采集原始证据。</td><td>动作返回成功，不能替代服务行为符合合同。</td></tr>
+<tr><td>Checker / oracle</td><td>依据证据检验性质，输出违约见证、指标与无法判定的原因；允许离线重新分析。</td><td>checker 只能判断被观测且已建模的性质，不能由“没报错”推出所有可靠性属性成立。</td></tr>
+</tbody></table></div>
+<p>前文“保护目标 → 失效链条 → 控制机制 → 验证证据”在这里有了工程落点：benchmark 固定目标和故障条件，harness 触发失效链并观察机制，checker 把证据转成结论。三个角色缺一不可；已有工具能承担多少，应由具体合同决定。</p></article>
+
+<article id="harness-toolkit"><h3>7.1.2 Chaos Toolkit：实验协议与操作插件怎样解耦</h3>
+<p><strong>核心原理。</strong>实验声明“我认为正常状态是什么，以及施加哪些操作后再检查它”。默认执行顺序是：前置稳态检查 → method 中的活动 → 后置稳态检查 → rollbacks。初始稳态不成立时，默认不进入实验方法。这让一个实验不再只是脚本动作集合，而是带有起点和假设的观察过程。它也暴露一个重要顺序问题：<strong>默认的后置检查发生在 rollback 之前。</strong>因此，若目标是检查撤销故障后的恢复，就应在 method 内显式撤销故障、等待撤销生效、观察恢复；不能只在 rollback 写一个 heal，再把前面的检查称为“恢复检查”。<a class="cite" href="#ref-S02" title="Chaos Toolkit. Understand the Execution Flow." aria-label="参考文献 S02">[S02]</a></p>
+<div class="table-wrap"><table class="wide"><thead><tr><th style="width:18%">技术构件</th><th style="width:37%">实际作用</th><th>可借鉴之处与边界</th></tr></thead><tbody>
+<tr><td>Action / Probe</td><td>Action 执行改变；Probe 采集观察。稳态 Probe 用 tolerance 检查是否达到条件。</td><td>采集原始值与判断阈值分开；method 中放了 Probe，也不意味着已有完整判据。<a class="cite" href="#ref-S01" title="Chaos Toolkit. An Open API for Chaos Engineering Experiments." aria-label="参考文献 S01">[S01]</a></td></tr>
+<tr><td>Provider</td><td>Python 指定 module / func / arguments；HTTP 调接口；process 调现有程序。</td><td>用例描述保持稳定，由插件处理引擎差异；Python 函数可包装现有负载器与资源采集器。<a class="cite" href="#ref-S01" title="Chaos Toolkit. An Open API for Chaos Engineering Experiments." aria-label="参考文献 S01">[S01]</a><a class="cite" href="#ref-S04" title="Chaos Toolkit. Extend with Python." aria-label="参考文献 S04">[S04]</a></td></tr>
+<tr><td>Discovery</td><td>扩展暴露可用 actions/probes；支持时也能探测环境，生成 discovery report。</td><td>适合建立“有什么操作、参数和能力”的目录；不会自动推导哪个操作组合有意义，也不会替我们定义推理合同。<a class="cite" href="#ref-S05" title="Chaos Toolkit. Discover capabilities and experiments." aria-label="参考文献 S05">[S05]</a></td></tr>
+<tr><td>Controls 与 Journal</td><td>Controls 在执行边界接入旁路能力；journal 保存实验定义、活动输出、时间、稳态偏离与回滚结果。</td><td>可承载统一 run ID、采样和证据索引；需要另行接入逐请求/逐阶段记录，才能分析流式推理。<a class="cite" href="#ref-S01" title="Chaos Toolkit. An Open API for Chaos Engineering Experiments." aria-label="参考文献 S01">[S01]</a><a class="cite" href="#ref-S03" title="Chaos Toolkit. Experiment Journal." aria-label="参考文献 S03">[S03]</a></td></tr>
+</tbody></table></div>
+<h4>样例：撤销网络干扰后再判断恢复</h4>
+<p>以下使用 Chaos Toolkit 的实验字段；<code>demo.actions</code>、<code>demo.probes</code> 是<strong>待实现的示例插件</strong>，不是官方扩展。实验前已有负载与采集任务运行；阶段门控、时限和原始记录由插件按照 <a href="#harness-case">7.1.5</a> 的合同实现。这里用少量活动展示责任划分，不声称这份文件已经可以直接测试 vLLM。</p>
+<pre class="sample" data-language="yaml"><code>version: "1.0.0"
+title: Worker 网络干扰撤销后的服务恢复
+description: 检查保护流量与恢复过程，保留原始证据
+steady-state-hypothesis:
+  title: 固定探测负载下满足健康合同
+  probes:
+    - type: probe
+      name: healthy-window
+      tolerance: true
+      provider: {type: python, module: demo.probes, func: healthy_window}
+method:
+  - type: action
+    name: wait-for-target-and-inject
+    provider: {type: python, module: demo.actions, func: inject_when_decoding}
+  - type: probe
+    name: capture-fault-window
+    provider: {type: python, module: demo.probes, func: capture_fault_window}
+  - type: action
+    name: remove-and-confirm-fault
+    provider: {type: python, module: demo.actions, func: heal_and_confirm}
+  - type: probe
+    name: capture-recovery-window
+    provider: {type: python, module: demo.probes, func: capture_recovery_window}
+rollbacks:
+  - type: action
+    name: idempotent-fault-cleanup
+    provider: {type: python, module: demo.actions, func: heal_and_confirm}</code></pre>
+<p><code>capture_*</code> 应保存窗口中的请求结果和资源事实，恢复快慢由独立 checker 计算。这样，后置 <code>healthy_window</code> 即使通过，也不会抹去先前中断、超时或恢复过慢的记录。初始检查没通过则先诊断前置条件：基础设施未就绪属于实验无效；若 benchmark 本身要考察该引擎在这一负载下的基础服务能力，就应在对应基线用例中记录其失败，不能一概当作环境问题删除。</p>
+<p><strong>两个容易误读的结果。</strong>journal 的 <code>status: completed</code> 表示流程完整执行，不等于服务满足全部要求；<code>deviated</code> 与稳态结果需要另读。回滚是补偿动作，也不是事务式恢复：它可能失败，更不能倒推已丢失请求得到恢复。CLI 支持不同 hypothesis / rollback 策略；需要异常路径清理时，可显式选择 <code>--rollback-strategy=always</code>，但执行进程被强杀时仍不能依赖它保证清理。<a class="cite" href="#ref-S03" title="Chaos Toolkit. Experiment Journal." aria-label="参考文献 S03">[S03]</a><a class="cite" href="#ref-S06" title="Chaos Toolkit. The chaos run command." aria-label="参考文献 S06">[S06]</a></p>
+<div class="takeaway"><strong>对本项目的结论：</strong>优先借鉴“声明式用例 + 可发现的动作/探针 + journal”。可直接选 Toolkit 作为 runner，也可只采用这种分工。还需补齐的是推理阶段识别、请求历史与跨引擎合同；不能把通用稳态检查直接命名为完整可靠性 benchmark。</div></article>
+
+<article id="harness-jepsen"><h3>7.1.3 Jepsen：为何“先记录历史，再独立检查”尤其值得借鉴</h3>
+<p><strong>执行模型。</strong>Jepsen 的 test map 把节点、client、generator、nemesis、checker 等组织起来。generator 决定发起什么操作，client 将操作落实到被测系统，nemesis 负责扰动；操作的调用和完成进入 history，随后 checker 分析这些事实。<code>analyze!</code> 把已有 history 再交给分析阶段，因此执行与判定有明确接口。<a class="cite" href="#ref-S07" title="Jepsen 0.3.11 API. jepsen.core." aria-label="参考文献 S07">[S07]</a></p>
+<p><strong>generator 不只是随机发请求。</strong>其纯函数式设计用 <code>op</code> 产生下一操作，用 <code>update</code> 接收调用/完成事件，并可用阶段、并发、速率和时间限制组合行为。对推理测试可借鉴的是“观察到某个阶段后才决定下一动作”，例如发现目标请求正在 decode 后再触发取消或扰动。这里仍需要适配器提供可信阶段事件；generator 不会凭空知道引擎内部状态。<a class="cite" href="#ref-S11" title="Jepsen generator API（页面标注 0.3.8）." aria-label="参考文献 S11">[S11]</a></p>
+<h4>技术关键一：操作返回状态不是整场实验的分数</h4>
+<p>在官方 client 教程的操作模型中，<code>:invoke</code> 表示调用，<code>:ok</code> 表示成功，<code>:fail</code> 表示已知没有发生该操作，<code>:info</code> 表示其结果不确定。网络超时常属于最后一种：客户端没有收到结果，不能据此推断服务端没有执行。<a class="cite" href="#ref-S08" title="Jepsen. Writing a client：官方教程." aria-label="参考文献 S08">[S08]</a></p>
+<p>迁移到推理系统时，必须拆开<strong>客户端服务结果</strong>与<strong>后端执行状态</strong>。流式请求超时已能构成一次明确的时限违约，但服务器是否仍在 decode、KV 是否释放，可能仍未知。不能把客户端 timeout 直接翻译成“引擎已终止”；也不能因为后端状态未知，就把这次服务超时从指标中排除。</p>
+<pre class="sample" data-language="clojure"><code>;; 教学用 Jepsen 风格片段；操作名和 value 由本文定义
+{:process 0 :type :invoke :f :generate
+ :value {:request-id "r17" :route "worker-a"}}
+{:process 0 :type :info :f :generate
+ :value {:request-id "r17" :client-result :deadline-exceeded}}
+;; 另有服务端证据显示 r17 仍处于 active：
+;; 客户端已超时，与后端尚未终止可以同时成立。</code></pre>
+<h4>技术关键二：checker 需要一个真正的行为模型</h4>
+<p>Jepsen 的线性化检查器可借助 Knossos 判断并发历史是否存在满足模型与实时顺序的串行解释。这对寄存器等对象很有力，但不自动适用于推理请求。操作名称的含义由 client 与模型共同定义；现成的读写模型不认识“流式输出、取消、KV 转移、资源归还”。本项目应借鉴的是<strong>history → 明确性质 → 可复核判定</strong>这一接口，而不是要求输出文本具有数据库式一致性。<a class="cite" href="#ref-S09" title="Jepsen 0.3.11 API. jepsen.checker." aria-label="参考文献 S09">[S09]</a><a class="cite" href="#ref-S10" title="Jepsen. Checking Correctness：官方教程." aria-label="参考文献 S10">[S10]</a></p>
+<p>例如可建立三个 checker：一是协议安全性，检查响应归属与不允许的重复终态；二是有界终止，检查在声明时限内结束的请求是否还占有执行资源；三是恢复效果，检查撤销扰动后的持续服务窗口。第二种必须写明“从哪个事件起计时、最多等待多久、证据是否持续可见”。有限历史能验证这个有界合同，不能证明系统在无限未来必然恢复。</p>
+<p><code>checker/compose</code> 可以组合多个 checker 并保留各自结果；<code>check-safe</code> 遇到检查器异常可返回 <code>:valid? :unknown</code>。我们应保留相同的诚实边界：已见到反例就报告违约，缺少关键证据则报告无法判定，并说明缺的是哪一段。<strong>未知不等于通过，checker 崩溃也不是引擎故障。</strong><a class="cite" href="#ref-S09" title="Jepsen 0.3.11 API. jepsen.checker." aria-label="参考文献 S09">[S09]</a></p>
+<h4>流式推理的适配成本在哪里</h4>
+<p>一次生成包含许多流事件，取消还可能与完成竞态发生，不能只保留“发起/完成”两个时间戳。建议把规范化请求历史与阶段证据关联：保留逻辑 request ID、重试 attempt ID、worker 身份、流结束原因、采集来源和序号。多个时钟的记录不能只按墙钟排序就宣称存在因果关系；有争议的顺序需要同源时钟、事件确认或明确的时钟误差界。上述字段是本文针对推理提出的扩展，不是 Jepsen 已内置的推理协议。</p>
+<div class="takeaway"><strong>对本项目的结论：</strong>最值得直接采用的是证据与判据分离、保留不确定结果、输出反例及离线重新判定。可以用 Python 实现相同模式，不必为了借鉴 Jepsen 而迁移到 Clojure；是否实际使用 Jepsen，取决于是否需要其生成器、部署和分析生态，以及愿意承担多少推理适配工作。</div></article>
+
+<article id="harness-mesh"><h3>7.1.4 Chaos Mesh：编排与故障执行怎样落到 Kubernetes</h3>
+<p><strong>底层原理。</strong>用户提交 Workflow 或具体 Chaos CRD，Controller Manager 观察这些资源，调度实验与恢复；需要节点操作的故障由 Chaos Daemon 在目标命名空间等环境中执行。也就是说，<code>kubectl apply</code> 成功首先表示 API 接收了期望状态，后续还存在控制器调谐和实际注入的过程。这里有一个自然的异步边界，harness 必须等待并核查它。<a class="cite" href="#ref-S12" title="Chaos Mesh 2.8.8. Architecture overview." aria-label="参考文献 S12">[S12]</a></p>
+<p><strong>工作流原理。</strong>Workflow 用命名模板组织节点，Serial 顺序运行，Parallel 并行运行；Task 可运行自定义容器；条件分支可依据任务的 <code>exitCode</code> 或 <code>stdout</code> 决定下一节点。因而已有负载器、证据采集器、checker 都可以被容器化并放进 Task。这提供了可扩展的编排底座，却不会替任务定义什么叫服务正确。<a class="cite" href="#ref-S13" title="Chaos Mesh 2.8.8. Create Chaos Mesh Workflow." aria-label="参考文献 S13">[S13]</a></p>
+<div class="chain"><strong>可用的编排形状：</strong>前置检查 → 并行〔持续负载与采集 ｜ 等待阶段 → 注入 → 确认 → 撤销〕→ 恢复窗口 → 收集证据 → 离线判定。<br><strong>关键同步：</strong>“两个节点并行启动”只保证可以同时运行，不保证注入时目标请求已进入 decode；这一点需要自定义任务/外部 runner 的阶段握手。</div>
+<h4>样例：只切断目标 worker 与网关之间的通信</h4>
+<p>下面是可放入 Workflow <code>spec.templates</code> 的节点片段，Pod 名称和 namespace 为占位。完整 Workflow 还需 entry、负载、阶段等待和采集等模板；若由外部 harness 管理，也可直接创建独立 NetworkChaos，而不再套一层 Workflow。</p>
+<pre class="sample" data-language="yaml"><code># Chaos Mesh Workflow 的模板片段；占位部署，未执行
+- name: disturb-worker-a
+  templateType: NetworkChaos
+  deadline: 10s
+  networkChaos:
+    action: partition
+    mode: all
+    selector:
+      pods:
+        inference-demo: [worker-a-0]
+    direction: both
+    target:
+      mode: all
+      selector:
+        pods:
+          inference-demo: [gateway-0]</code></pre>
+<p>这个定义限定的是两组 Pod 之间的网络关系；不会自动找到“r17 所在的 worker”。目标解析仍由 harness 完成，并应记录 Pod UID 等身份，避免重建后同名对象被误认成原目标。Workflow 中持续时间写在模板的 <code>deadline</code>；独立 Chaos 对象的持续时间配置方式不同。按数据路径筛选也有局限：Pod 间过滤可能同时影响同路径上的控制流，必须记录实际故障域，不能宣称只隔离了一条 token 流。<a class="cite" href="#ref-S13" title="Chaos Mesh 2.8.8. Create Chaos Mesh Workflow." aria-label="参考文献 S13">[S13]</a><a class="cite" href="#ref-S15" title="Chaos Mesh 2.8.8. Simulate Network Faults." aria-label="参考文献 S15">[S15]</a></p>
+<h4>故障状态、健康检查和判分各能证明什么</h4>
+<p>Chaos Mesh 提供 <code>Selected</code>、<code>AllInjected</code>、<code>AllRecovered</code> 及 Events，分别辅助判断对象选择、注入和撤销状态。它们很适合进入实验有效性记录。还应补充贴近目标路径的独立观察：网络扰动是否实际影响选定通信，撤销后路径是否恢复。<strong>AllRecovered 描述注入故障的撤销，不证明推理队列、通信组或服务容量已恢复。</strong><a class="cite" href="#ref-S16" title="Chaos Mesh 2.8.8. Inspect Results of Chaos Experiments." aria-label="参考文献 S16">[S16]</a></p>
+<p>StatusCheck 可定期发 HTTP 请求，按条件与连续成功/失败阈值判定；支持 Continuous、Synchronous 模式，并可在失败时终止 Workflow。这可以承担在线保护条件，但检查一个健康接口不足以判断流式请求与资源状态。若提前终止影响了观察长度，结果中必须标注，不能把缩短的运行直接与完整故障窗口混算。<a class="cite" href="#ref-S14" title="Chaos Mesh 2.8.8. Status Check in Workflow." aria-label="参考文献 S14">[S14]</a></p>
+<p>故障后端本身还有环境限制。官方网络文档要求保留 Controller Manager 与 Daemon 的通信，否则撤销可能失败；网络仿真依赖对应 Linux 能力。由此能支持的是相应网络路径上的故障实验，不能未经验证就推广为所有 RDMA、NVLink 或 GPU 故障的等价模拟。<a class="cite" href="#ref-S15" title="Chaos Mesh 2.8.8. Simulate Network Faults." aria-label="参考文献 S15">[S15]</a></p>
+<div class="takeaway"><strong>对本项目的结论：</strong>Kubernetes 部署下可直接复用 Chaos Mesh 的注入、对象状态与部分编排。推理阶段门控、请求历史、资源 oracle 和比较规则仍由我们提供。单机或裸机环境不必先引入 Kubernetes；接口可保留相同逻辑操作，换用适合该环境的后端。</div></article>
+
+<article id="harness-case"><h3>7.1.5 一个贯穿样例：从“网络恢复了”到“推理服务恢复了吗”</h3>
+<p>设被测系统由一个网关和两个独立推理副本 A、B 组成。在请求 r17 已经由 A 执行时，隔离 A 与网关 10 秒，然后撤销故障。测试期间持续发送请求，分别记录受影响、故障域外与撤销后请求。这个例子对应 <a href="#track-c">C 故障隔离/恢复</a>，并连接 <a href="#track-a">A 生命周期</a>、<a href="#track-b">B 资源与容量</a>。<strong>以下阈值和结果都是教学设定，不是工业标准或某个引擎的实测。</strong></p>
+<h4>先固定合同，避免事后改变“成功”的含义</h4>
+<div class="table-wrap"><table class="wide"><thead><tr><th style="width:20%">合同项</th><th>本样例的明确约定</th></tr></thead><tbody>
+<tr><td>能力与部署</td><td>两副本、同一模型和资源预算；保存引擎/网关版本、路由与重试设置。不假定具有在途透明续传能力；若要测续传，另设能力合同和对照组。</td></tr>
+<tr><td>负载与分组</td><td>固定请求长度分布与到达计划，先测健康基线。本轮需求低于健康单副本可持续容量，尽量区分隔离失败与自然超载。r17 的实际归属需确认；B 组通过明确路由或可核查的服务端轨迹标识，不能事后只挑成功请求当“受保护组”。</td></tr>
+<tr><td>故障生效</td><td>记录 r17 在 A 上的阶段、注入对象身份、控制器状态和路径探测；以实际观测到的故障作用区间计量。若目标错选或扰动未生效，这次注入试验无效，不能因为服务正常而算通过。</td></tr>
+<tr><td>请求与资源</td><td>客户端 deadline 为 5 秒；超时计入服务损失，后端状态另查。故障撤销后 3 秒内，应确认 r17 已无继续执行及独占请求资源；共享缓存按引擎的所有权/引用规则检查，不要求显存回到启动值。</td></tr>
+<tr><td>容量恢复</td><td>以撤销生效为起点，使用同一探测负载；第一个连续 5 秒、每秒达标 goodput 均不少于健康基线 90% 的窗口，其结束时刻作为“恢复已确认”。要求在 15 秒内确认；观察不到达标也要保留失败或截尾信息。</td></tr>
+</tbody></table></div>
+<p>这些值必须在运行前固定。不同模型与硬件可先校准合同中的 SLO 和资源预算，但不能看到结果后单独放宽某个被测系统的阈值。故障持续时间也应按观测区间报告：CR 创建、控制器确认、数据路径真正受影响可能是三个时点。</p>
+<h4>执行器如何把合同变成可判定的证据</h4>
+<ol>
+<li><strong>开始采集并建立基线。</strong>记录计划到达与实际发出时间，确认负载器没有先成为瓶颈，保存健康服务窗口与资源状态。客户端重试若存在，每次 attempt 都要关联同一逻辑请求，不能隐藏额外计算。</li>
+<li><strong>等待目标阶段。</strong>适配器确认 r17 的 worker 和 decode 状态，并生成带来源的阶段证据。第一段响应可能被缓冲，单凭客户端首 token 只能作为较弱代理；没有内部证据时应降低阶段结论的强度。</li>
+<li><strong>注入并确认。</strong>调用 provider 或 Mesh 创建扰动，核对目标、状态与数据路径。确认结果记录为证据，不把“提交成功”当作命中成功。</li>
+<li><strong>持续观察后显式撤销。</strong>保留受影响请求、B 组请求与资源采样。撤销故障后等待路径恢复，再开始恢复计时；恢复观察期间不由测试器偷偷重启服务。产品自身的恢复操作可以发生，但需记录其动作和代价。</li>
+<li><strong>封存证据并判定。</strong>观测期结束后再做兜底清理，checker 从固定证据包计算结果。若清理必须提前执行，则标注干预点；这之后的恢复不能归功于系统自主恢复。</li>
+</ol>
+<h4>一份历史如何产生相互独立的结论</h4>
+<div class="table-wrap"><table class="wide"><thead><tr><th style="width:17%">相对时间</th><th style="width:43%">示意证据</th><th>可以推出什么</th></tr></thead><tbody>
+<tr><td>0.0 s</td><td>r17 发起；固定请求 ID 与目标路由。</td><td>进入请求计数与服务 deadline。</td></tr>
+<tr><td>1.0 / 1.2 s</td><td>服务端确认 A 正在 decode；随后路径扰动生效。</td><td>本轮命中条件成立。</td></tr>
+<tr><td>5.0 s</td><td>r17 客户端超时；后端暂时无终态证据。</td><td>服务时限已违约；后端是否继续执行仍未知。</td></tr>
+<tr><td>11.2 s</td><td>撤销状态与路径探测均确认恢复。</td><td>故障撤销成功，容量恢复时钟开始。</td></tr>
+<tr><td>14.2 s</td><td>同源资源快照确认 r17 仍持有执行槽与独占资源。</td><td>已到约定的 3 秒截止点，构成资源/终止合同反例。</td></tr>
+<tr><td>19.0–24.0 s</td><td>同一探测负载连续 5 秒均达健康基线 90%。</td><td>在 24.0 s 确认容量恢复，耗时 12.8 秒，满足 15 秒合同。</td></tr>
+</tbody></table></div>
+<p>由这份教学历史，可同时得到<strong>故障试验有效、撤销成功、资源合同失败、容量恢复合同通过</strong>。r17 的 deadline 违约计入服务损失，但在未承诺透明续传的合同下，不必因此宣布整个容错实现“不正确”；恢复并不意味着零损失。B 组隔离效果仍须按其完整请求历史计算，不能从上述几行推断。这个例子说明，一条“实验完成”或一个总通过率会抹掉最有价值的差异。</p>
+<p>若 14.2 秒时缺的只是资源探针，而非探针观察到了残留，则应把<strong>该资源性质</strong>记为无法判定；已确认的客户端超时与容量结果仍然成立。若完整的采集一直覆盖到资源截止点，却始终没有满足合同所要求的归还证据，则按预先定义的证据合同处理；不能在“探针失联”和“确定资源未归还”之间随意切换解释。</p>
+<h4>证据包怎样支持重新判分，而不必重新占用 GPU</h4>
+<p>建议每次运行形成四类有版本的材料：<strong>manifest</strong> 保存合同、拓扑、配置和种子；<strong>history</strong> 保存计划/调用/完成、阶段与扰动事件；<strong>measurements</strong> 保存资源、路径和容量原始采样；<strong>verdict</strong> 保存 checker 版本、指标、适用范围和反例位置。它们可位于一个目录，无需先建设数据库或复杂服务。</p>
+<pre class="sample" data-language="json"><code>{
+  "example_only": true,
+  "contract": "network-recovery-demo/v1",
+  "trial_validity": "valid",
+  "checks": {
+    "r17_client_deadline": {"verdict": "fail", "deadline_s": 5},
+    "r17_resource_release": {"verdict": "fail", "witness": "history@14.2s"},
+    "capacity_recovery": {"verdict": "pass", "confirmed_after_s": 12.8},
+    "unaffected_requests": {"verdict": "inconclusive", "reason": "not shown in excerpt"}
+  },
+  "cleanup": "fault_removed"
+}</code></pre>
+<p>离线重判依赖证据充分性。如果原始采样只记录“最终通过”，就无法换一个恢复窗口重新计算；如果没有请求归属，就无法事后补出隔离指标。升级 checker 要保留旧结果及规则版本；修改合同阈值形成的是另一套比较，不能悄悄覆盖旧分数。离线重判也不等于执行轨迹可精确重放：随机种子不能消除系统调度与故障时序差异。</p>
+</article>
+
+<article id="harness-patterns"><h3>7.1.6 可参考的范式，以及本项目该怎样取舍</h3>
+<div class="table-wrap"><table class="wide"><thead><tr><th style="width:23%">可复用范式</th><th style="width:35%">已有项目提供的依据</th><th>本项目需要补齐的语义</th></tr></thead><tbody>
+<tr><td>声明式实验 + provider</td><td>Toolkit 把实验结构与 Python/HTTP/process 执行分开。</td><td>统一逻辑操作、参数、支持范围；版本化 adapter，避免不同引擎的同名操作实际含义不同。</td></tr>
+<tr><td>事件驱动生成 + 阶段门控</td><td>Jepsen generator 根据执行事件推进；Mesh 可以编排串并行任务。</td><td>请求阶段与 worker 身份的可信观察；给等待设置截止点，并报告没有达到目标阶段的原因。</td></tr>
+<tr><td>原始历史 + 独立 checker</td><td>Jepsen 用模型检查历史；Toolkit journal 记录活动事实。</td><td>流式请求、取消与重试、KV 所有权、恢复窗口；离线判定时保留反例与证据缺口。</td></tr>
+<tr><td>故障控制 + 生效证据</td><td>Mesh 对象状态与 Events 记录注入和撤销。</td><td>对目标数据路径独立确认，区分 API 接收、实际命中、故障撤销与服务恢复。</td></tr>
+<tr><td>清理与服务恢复分开</td><td>Toolkit 的 rollback 与 Mesh 的故障撤销均有独立执行阶段。</td><td>清理应可重复且有结果记录；测试器额外干预后恢复，不能计作被测系统自主恢复。</td></tr>
+</tbody></table></div>
+<p><strong>组合上选一个主编排器即可。</strong>轻量或混合部署可由现有 Python harness 或 Toolkit 管理实验，需要 Kubernetes 扰动时调用 Mesh CRD；已有完整 Kubernetes 测试平台也可让 Mesh Workflow 承载执行，并在 Task 中调用负载器与独立 checker。若实际选用 Jepsen，则由它的 generator/client/nemesis 驱动，Mesh 只作为 nemesis 的一个后端。没有必要让三个系统各自管理一套重试、时钟和终止流程。</p>
+<p><strong>回到现有研究模型。</strong>①故障场景最直接复用注入后端与恢复历史；②资源极限需要负载轨迹和撤压窗口；③复杂请求需要状态操作与并发历史；④长稳需要重复循环、资源账本和跨窗口比较。A–E 中的 D 运行变更也可作为普通 action 进入同一证据协议。共同部分是实验描述、采集与判定接口；各类的正确性规则仍各自定义，不能靠一个通用 HTTP 健康探针覆盖。</p>
+<p><strong>先验证最小可用闭环。</strong>当前用例已经能按记录复算请求终态，取消正反例及其证据见<a href="#implementation">第八节</a>。把同一方法扩展到资源回收时，还须补充资源所有权与可复用性的观测。用已知缺陷/修复对，或明确标为合成的反例校准判据：正确归还应通过，残留应失败，采集断档应无法判定，未实际命中故障不能冒充系统通过。然后换第二个引擎检验合同与指标是否真的可比较，再决定是否扩充 DSL、插件注册或复杂编排。</p>
+<div class="decision"><p><strong>这一节带来的定位：</strong>已有项目足以支撑“实验协议—执行装置—证据历史—独立判定”的工程路线。我们的研究价值应集中在推理状态与恢复合同的建模、可信证据和经校准的判据，以及这些评价揭示的系统差异。</p><p>只把三种工具串起来，得到的是 harness 集成；把共同条件、判定与比较规则固定下来，才形成 benchmark；进一步证明它能检出重要问题或揭示新的取舍，才能支持前文所讨论的研究贡献。</p></div>
+</article></section>
+
+
+<section id="mapping"><div class="eyebrow">08 / 推理引擎可靠性 Benchmark</div><h2>研究范围、现有用例与可采用的指标</h2>
+<div class="section-links"><a href="#families">四类实验</a><a href="#scope">覆盖边界</a><a href="#implementation">六个现有用例</a><a href="#metrics">已有指标</a><a href="#derived">需适配的判据</a><a href="#case-reuse">可移植的业界用例</a></div>
+<h3 id="families">四类实验分别改变什么条件</h3>
+<p>行业研究线 A–E 按<strong>保护对象</strong>划分，项目的四类场景按<strong>实验主要改变的条件</strong>划分。请求隔离可以用故障、压力或并发操作来检验，因此一条研究线可以落入多类实验。下表给出建议写入研究报告的中英文名称。其依据分别来自容错、过载控制、接口鲁棒性和软件老化研究，C1–C4 仅为本文索引。项目需求和用例仍沿用各自的原名。<a href="../../inference-reliability-harness/doc/requirements.md">项目需求 §1</a></p>
+<div class="table-wrap"><table class="wide"><thead><tr><th style="width:25%">实验方向与名称依据</th><th style="width:34%">自变量与参照条件</th><th>推理引擎所保护的行为</th></tr></thead><tbody>
+<tr><td>C1 分布式容错与恢复<br><small>Distributed Fault Tolerance and Recovery</small></td><td>指定逻辑故障域、故障类型、注入次序和生效阶段，相同部署下保留无故障对照。分布式容错与故障注入研究提供了隔离、检出与恢复的分析方法。<a class="cite" href="#ref-R03" title="Kumari &amp; Kaur (2021；2018 在线发表). A survey of fault tolerance in cloud computing. JKSUCIS 33, 1159–1176." aria-label="参考文献 R03">[R03]</a><a class="cite" href="#ref-R06" title="Natella, Cotroneo &amp; Madeira (2016). Assessing Dependability with Software Fault Injection: A Survey. ACM Computing Surveys 48(3), Article 44." aria-label="参考文献 R06">[R06]</a></td><td>在途流能否按声明续传、完成或明确失败，域外请求受影响多少，剩余路由能否服务，容量何时恢复。主对应 <a href="#track-c">C 故障与恢复</a>。需求以单点为起点，当前用例还包含先后注入两个 rank 故障和逐轮缩容。</td></tr>
+<tr><td>C2 资源压力鲁棒性<br><small>Robustness under Resource Stress</small></td><td>提高到达率、加重请求成本或压缩可用资源，再撤压。健康基线、负载构成、时限和容量预算保持可比。过载控制文献区分提供需求、有效工作和负载丢弃。<a class="cite" href="#ref-R10" title="Google SRE (2016), Chapter 21. Handling Overload." aria-label="参考文献 R10">[R10]</a><a class="cite" href="#ref-R14" title="Cho 等 (2020). Overload Control for µs-scale RPCs with Breakwater. OSDI, 299–314." aria-label="参考文献 R14">[R14]</a></td><td>队列和在途状态是否有界，超限能否受控拒绝，受保护流量能否达标，撤压后能否清空积压并恢复接单。主对应 <a href="#track-b">B 过载与隔离</a>。</td></tr>
+<tr><td>C3 服务交互正确性与鲁棒性<br><small>Service Interaction Correctness and Robustness</small></td><td>改变请求选项、取消对象、操作次序或并发交错。保留正常输入和针对无关请求的对照。接口鲁棒性评测与基于执行历史的检查提供方法基础。<a class="cite" href="#ref-H01" title="Ballista FTCS 1998" aria-label="参考文献 H01">[H01]</a><a class="cite" href="#ref-S07" title="Jepsen 0.3.11 API. jepsen.core." aria-label="参考文献 S07">[S07]</a></td><td>有效请求归属正确、终态合法，越界输入得到规定响应，错误取消不会误伤其他请求。健康服务处理正常管理操作也可在此检验。主对应 <a href="#track-a">A 请求状态</a>，管理交互同时涉及 <a href="#track-d">D 运行变更</a>。</td></tr>
+<tr><td>C4 长时运行稳定性<br><small>Long-Running Stability</small></td><td>固定工作负载与资源预算，延长运行时间或重复同一操作循环，在预热后和排空后比较同相位窗口。这与耐久性测试及软件老化研究的观察方法一致。<a class="cite" href="#ref-R05" title="Cotroneo, Natella, Pietrantuono &amp; Russo (2014). A Survey of Software Aging and Rejuvenation Studies. ACM JETC 10(1), Article 8." aria-label="参考文献 R05">[R05]</a><a class="cite" href="#ref-R19" title="Cotroneo &amp; Cukic (2026). Characterizing Software Aging in GPU-Based LLM Serving Systems. arXiv:2606.11916v1." aria-label="参考文献 R19">[R19]</a></td><td>已结束请求的资源是否积累、有效容量是否漂移、服务在观察期内何时首次违约。主对应 <a href="#track-e">E 长期运行健康</a>。循环触发特定清理路径与真实时长都应记录。</td></tr>
+</tbody></table></div>
+<h3 id="scope">覆盖边界与未覆盖的问题</h3>
+<p><strong>这四类足以组织当前运行时问题，不能据此声称覆盖推理引擎的全部可靠性。</strong>例如，同一个缩容接口，健康集群拒绝不合法操作属于 C3，故障后切除坏 rank 属于 C1。只有当实验持续重复操作、比较积累效应时才属于 C4。运行变更（D）描述的是这几种实验共同经过的服务阶段。能在一次故障后缩容，无法证明正常滚动发布安全，也无法证明长时间反复变更后资源健康。</p>
+<div class="table-wrap"><table class="wide"><thead><tr><th style="width:21%">边界</th><th style="width:40%">属于这一边界的问题</th><th>成立条件或另需什么证据</th></tr></thead><tbody>
+<tr><td>范围内，有局部实现</td><td>请求归属和合法终止、取消隔离、控制操作应答、特定 rank 故障的在途隔离与缩容恢复。</td><td>对应下列六例。双故障用例按次序确认两次故障，不能据此推断可抵抗同时网络分区、共因故障或任意数量的独立故障。</td></tr>
+<tr><td>范围内，尚缺专门用例</td><td>资源争抢与撤压恢复、取消后可复用 KV 或执行槽的归还、长时容量衰减、受支持的排空或升级对在途请求的影响。</td><td>分别需要负载轨迹、带归属的资源观测、长时对照或受支持的管理操作。现有连续缩容按轮检查拓扑，没有在恒定条件下观测老化。</td></tr>
+<tr><td>需要扩展实验模型</td><td>引擎进程与网络同时失效、控制面错误与数据面故障相关、故障转移恰逢过载。健康检查假阳性或漏检也可能掩盖上述失效。</td><td>声明组合、顺序、故障域和同步证据。观测性可跨 C1–C4 检验，但计算漏检率须有独立于探针的真实服务结果。已有单项测试无法证明组合属性。</td></tr>
+<tr><td>本项目不评价</td><td>模型能力和内容安全，量化或浮点误差，跨 batch 或采样条件的逐 token 一致性，预测器校准，攻击者模型下的主动窃密，以及未纳入部署的业务编排或云平台自身的可靠度。</td><td>普通请求收到别人的流属于服务隔离违约，仍在范围内。外部依赖可以作为已声明的扰动源，记录其对引擎的影响；归因于哪一层须有额外证据。裸吞吐、成本和延迟用于刻画工况，只有与合同或保护开销关联时才参与可靠性评价。</td></tr>
+</tbody></table></div>
+<h3 id="implementation">六个打包用例具体判定了什么</h3>
+<p>截至 2026-11-16，当前工作区有四个以故障为起点的用例和两个以交互为起点的用例。按 C2、C4 的实验条件核对，六例中均无相应的专门用例。以下是对用例内容的归类。用例数说明执行范围，无法作为引擎成绩。<a href="../../inference-reliability-benchmark/doc/cases.md">项目用例说明，第 13–55 行</a></p>
+<div class="table-wrap"><table class="wide"><thead><tr><th style="width:35%">项目用例 ID</th><th>已具备的判定能力</th></tr></thead><tbody>
+<tr><td><code>fault-kill-pause-scale-down</code><br><code>fault-kill-pause-double-scale-down</code><br><code>fault-kill-pause-continuous-scale-down</code></td><td>C1。分别验证单故障、先后两次故障后一次缩容，以及每轮故障后缩容直至剩一路。判据涉及故障命中、暂停响应、本次控制请求的身份、预期拓扑及幸存路由生成。它们给出若干阶段的离散证据，未统计连续时间轴上的故障可用率。</td></tr>
+<tr><td><code>fault-kill-noft-native-inflight</code></td><td>C1。在目标流已开始 decode 后终止另一 rank。原流须在原路由交付 400 个实际 token ID，以 <code>length</code> 结束并收到 <code>[DONE]</code>。一个请求报出 400 但实际只交付 399 个 ID，属于交付完整性问题。后续短探针还逐项核对故障前后 10 个 token ID。这是固定输入与配置的回归判据，其结果不能外推为通用数值精度，也不能单凭差异断定恢复状态损坏。<a href="../../inference-reliability-benchmark/src/reliability_benchmark/cases/fault-kill-noft-native-inflight.yaml">用例，第 60–79 行</a></td></tr>
+<tr><td><code>healthy-scale-down-rejection</code></td><td>C3。健康状态下请求移除一路，控制回执须关联本次请求，并给出 <code>no_failed_rank</code>。原集群成员与实际进程分布应保持，目标路由仍能生成。拒绝正是本例要求的行为。</td></tr>
+<tr><td><code>stream-explicit-cancel</code></td><td>C3。先跑正常流，再分别取消未分配的 <code>rid</code> 和正在解码的 <code>rid</code>。分别检查原流继续、目标流终止以及后续短请求可服务。原流已终止能由用户侧确认，后端 KV 是否归还仍需资源证据。<a href="../../inference-reliability-benchmark/src/reliability_benchmark/cases/stream-explicit-cancel.yaml">用例，第 98–122 行</a></td></tr>
+</tbody></table></div>
+<h4>同一个 HTTP 200 为什么会得到相反的判定</h4>
+<p>本地运行项目自带的可控 HTTP 服务，用同一份 <code>stream-explicit-cancel</code> 改变一个条件，即服务收到取消后是否真正中止目标流。两个运行都先观察到目标流至少生成 64 个 token，再向同一个活动 <code>rid</code> 发取消请求。用例设置的 <code>target_end</code> 收集超时为 10 秒。下表为实际夹具输出；它刻画的是判据对两种行为的区分能力。<a href="../../inference-reliability-benchmark/tests/test_stream_case.py">受控服务与判据，第 23–92 行</a></p>
+<div class="table-wrap"><table><thead><tr><th>受控服务行为</th><th><code>target_correct_control</code></th><th>原流 <code>finish_type</code> / <code>completion_tokens</code></th><th><code>target_terminal</code></th><th><code>verdict</code></th></tr></thead><tbody>
+<tr><td>收到取消并中止</td><td>true</td><td>abort / 65</td><td>true</td><td>true</td></tr>
+<tr><td>收到取消仍继续生成</td><td>true</td><td>length / 1024</td><td>false</td><td>false</td></tr>
+</tbody></table></div>
+<p>控制端的成功率在这对反例中都是 1/1，目标流的终态却不同。忽略取消的运行因前置判据失败跳过了后续短探针，不能把未执行的探针计作一次服务失败。该例说明应在哪个接口取证，也给出了一个能把错误行为检出的判据；两次刻意安排的夹具执行不能估计真实引擎取消失败的概率。</p>
+<article id="metrics"><h3>哪些已有指标可以直接用于推理引擎可靠性测试</h3>
+<p>可直接采用的指标有明确的<strong>被计量事件、分母或时钟</strong>。把“正确服务”具体化为推理协议即可沿用它们的含义。是否已有足够的采集点、是否已经出现在 <code>score.json</code>，是两个单独的问题。下表给出可采用的测量口径。实验开始前应固定部署、操作合同、负载、观察窗和截止时间。</p>
+<div class="table-wrap"><table class="wide"><thead><tr><th style="width:24%">已有指标及依据</th><th style="width:40%">实验中怎样计算</th><th>归属与现有证据</th></tr></thead><tbody>
+<tr><td>请求成功比例、失败与超时比例<br><small>请求级可用性 SLI</small><a class="cite" href="#ref-R12" title="Google SRE Workbook (2018), Chapter 2. Implementing SLOs." aria-label="参考文献 R12">[R12]</a></td><td>以到达约定服务边界、应得到服务的逻辑请求为分母，按要求完成数 / 应服务数。失败与超时使用同一分母并约定互斥归因。一次重试仍归原请求。主动取消进入取消合同的集合，规定必须拒绝的无效操作另计正确拒绝率。</td><td>C1–C4 均适用，须按工况分层。C1、C3 已有逐请求或逐路由的真假判据。现行评分器没有汇总请求级比例。</td></tr>
+<tr><td>时间可用率、中断时长<br><small>Time-based availability</small><a class="cite" href="#ref-R01" title="Avizienis, Laprie, Randell &amp; Landwehr (2004). Basic Concepts and Taxonomy of Dependable and Secure Computing. IEEE TDSC 1(1), 11–33." aria-label="参考文献 R01">[R01]</a><a class="cite" href="#ref-X01" title="ISO/IEC 25010:2023. Systems and software Quality Requirements and Evaluation (SQuaRE) — Product quality model." aria-label="参考文献 X01">[X01]</a></td><td>时间可用率 = 满足服务条件的时长 / 规定服务时长。每次中断从首次失去所需服务到恢复，分别报告次数和持续时间。使用离散探测时保留探测间隔与不可观测窗口。</td><td>C1、C2、C4。现有阶段探针能证明特定时点的状态，要测整个窗口仍需连续采样。进程在线时长无法替代流式服务的可用时长。</td></tr>
+<tr><td>SLO 达标率、有效吞吐（goodput）<a class="cite" href="#ref-R12" title="Google SRE Workbook (2018), Chapter 2. Implementing SLOs." aria-label="参考文献 R12">[R12]</a><a class="cite" href="#ref-R20" title="Hong 等 (2025). SOLA: Optimizing SLO Attainment for Large Language Model Serving with State-Aware Scheduling. MLSys 7." aria-label="参考文献 R20">[R20]</a><a class="cite" href="#ref-R21" title="Zhang 等 (2026). JITServe: SLO-aware LLM Serving with Imprecise Request Information. NSDI, 825–848." aria-label="参考文献 R21">[R21]</a></td><td>请求口径下，达标率 = 按合同完成且满足所列时限的请求数 / 窗口内合格需求数。请求级 goodput 按单位时间内达标完成数计，单位 req/s。固定窗口边界和预热，区分按到达计入的队列与按完成计入的流量。文献也有按达标 token 计量的口径，须保留原单位。</td><td>C2 可比较升压、保持、撤压，C1、C4 可比较故障或长跑前后服务能力。六例缺少这些阶段的连续需求轨迹与达标流量汇总。单报平均延迟或峰值 token/s 无法得出服务达标率。</td></tr>
+<tr><td>条件容错覆盖率<br><small>Fault-tolerance coverage</small><a class="cite" href="#ref-X04" title="Fault injection and dependability evaluation of fault-tolerant systems. IEEE Transactions on Computers (1993)." aria-label="参考文献 X04">[X04]</a><a class="cite" href="#ref-R06" title="Natella, Cotroneo &amp; Madeira (2016). Assessing Dependability with Software Fault Injection: A Survey. ACM Computing Surveys 48(3), Article 44." aria-label="参考文献 R06">[R06]</a></td><td>限定故障类型、模式和阶段，按公共容错合同处理成功的有效故障试验数 / 已确认该类故障生效的试验数。一次试验含多个请求仍只计一次。分别报告未命中次数和缺证据次数。处理结果未知时给出未知数或上下界。</td><td>C1。已有命中、拓扑和恢复断言，尚无此跨试验统计。不同故障场景不可随意等权解释为线上故障分布。注入成功率只描述测试器是否施加了目标扰动。</td></tr>
+<tr><td>检测时延、首次恢复与容量恢复时间<a class="cite" href="#ref-R06" title="Natella, Cotroneo &amp; Madeira (2016). Assessing Dependability with Software Fault Injection: A Survey. ACM Computing Surveys 48(3), Article 44." aria-label="参考文献 R06">[R06]</a><a class="cite" href="#ref-P04" title="AnchorTP DATE 2026" aria-label="参考文献 P04">[P04]</a></td><td>检测时延从故障生效到系统首次检测。恢复计时分别标记注入、故障生效、首次成功与容量稳定。AnchorTP 的 TFS 从注入到首次成功响应，TTP 从首次成功到吞吐稳定于峰值。若考察完整请求或连续若干窗口的最低容量，应写出新的终点、单位和阈值。</td><td>C1 直接适用，C2 可从撤压起测。现有用例等待健康拓扑并探测生成，仅此还不能给出持续容量恢复时间。截止时仍未恢复的运行须保留，报告观察上限与恢复比例。报告平均恢复时间时须写明起止事件和未恢复样本的处理方式。</td></tr>
+<tr><td>首次失效时间、无失效观察时长<br><small>Time to first failure</small><a class="cite" href="#ref-X02" title="NIST/SEMATECH e-Handbook of Statistical Methods, §8.1.2.2. Reliability or survival function." aria-label="参考文献 X02">[X02]</a><a class="cite" href="#ref-X03" title="NIST/SEMATECH e-Handbook of Statistical Methods, §8.1.3.1. Censoring." aria-label="参考文献 X03">[X03]</a></td><td>从声明的健康起点到首次已定义失效。运行到截止仍健康，记为至少存活至该时刻（右删失）。同时给出运行数、每次暴露时长、故障事件和删失数。</td><td>C4，也可用于固定压力下的 C2。当前六例没有专门的长时重复运行。相同观察条件下得到足够独立运行后，可据此估计条件生存曲线。</td></tr>
+</tbody></table></div>
+<p><strong>分母会改变结论。</strong>举一个过载算例。在一个 10 秒窗口内，100 条有效生成需求全部到达且有了结局，70 条在时限内完成，20 条被准入策略拒绝，10 条已接纳但超时。面向所有有效需求的达标率是 70/100，有效吞吐是 7 req/s。只看获准入的请求得到 70/80，回答的是接纳后的表现。如果这 20 次拒绝都符合保护策略，拒绝行为可以全部合规，同时仍有 30 条需求没有按时得到结果。<a class="cite" href="#ref-R10" title="Google SRE (2016), Chapter 21. Handling Overload." aria-label="参考文献 R10">[R10]</a><a class="cite" href="#ref-R12" title="Google SRE Workbook (2018), Chapter 2. Implementing SLOs." aria-label="参考文献 R12">[R12]</a></p>
+</article>
+<article id="derived"><h3>哪些指标需要推理专用的证据</h3>
+<p>下列量与当前 benchmark 的目标一致。传统指标或行业测试提供了依据，但资源所有权、故障域和流式终态的具体定义要由用例公开。不同引擎间采用相同外部判据，内部探针则可按实现分别验证。</p>
+<div class="table-wrap"><table class="wide"><thead><tr><th style="width:23%">推理场景</th><th style="width:40%">可比较的操作性指标</th><th>判定与当前实现边界</th></tr></thead><tbody>
+<tr><td>C1 故障传播与隔离<a class="cite" href="#ref-R03" title="Kumari &amp; Kaur (2021；2018 在线发表). A survey of fault tolerance in cloud computing. JKSUCIS 33, 1159–1176." aria-label="参考文献 R03">[R03]</a><a class="cite" href="#ref-P04" title="AnchorTP DATE 2026" aria-label="参考文献 P04">[P04]</a></td><td>域外受损率 = 注入时位于非目标故障域且随后违约的请求数 / 事先选定的域外在途请求数。域内、域外在途请求、故障后新请求分别统计。以无故障对照估计额外损失。</td><td>在途流用例已给出特定两路配置的一条域外请求证据。统计影响范围还需可核验的请求路由、故障域划分和足够多的目标请求。</td></tr>
+<tr><td>C3 流式终态与取消正确性<a class="cite" href="#ref-H01" title="Ballista FTCS 1998" aria-label="参考文献 H01">[H01]</a><a class="cite" href="#ref-R33" title="NVIDIA Dynamo v1.6.1. Request Cancellation Architecture." aria-label="参考文献 R33">[R33]</a></td><td>违反指定终态、请求归属或交付完整性合同的交互数 / 该类已触发交互数。测取消时延时说明起点是发送还是确认，终点是客户端看到 <code>abort</code>、后端停止执行还是资源可复用。</td><td>现有取消用例可判定原流终态和错 ID 对照。操作的 10 秒超时是等待上限，不能直接填成实测取消时延。后端执行和 KV 的结束时刻尚需独立观测。</td></tr>
+<tr><td>C4 资源回收与老化，关联 C2、C3<a class="cite" href="#ref-R05" title="Cotroneo, Natella, Pietrantuono &amp; Russo (2014). A Survey of Software Aging and Rejuvenation Studies. ACM JETC 10(1), Article 8." aria-label="参考文献 R05">[R05]</a><a class="cite" href="#ref-R19" title="Cotroneo &amp; Cukic (2026). Characterizing Software Aging in GPU-Based LLM Serving Systems. arXiv:2606.11916v1." aria-label="参考文献 R19">[R19]</a><a class="cite" href="#ref-T02" title="PyTorch CUDA memory management" aria-label="参考文献 T02">[T02]</a></td><td>在预热、负载和排空条件相同时，测到期仍被持有的资源数 / 应归还数，或每轮残留块数。长跑可报告稳态斜率（如 MiB/h），再以相同探测负载测服务容量相对基线的变化。</td><td>需要有所有者和期限的资源账本，或能证明资源可重新分配的探针。缓存保留的显存可以被复用，单看显存高水位不能判泄漏。应分别报告内部违约和已观测的服务损失。六例未提供这条证据链。</td></tr>
+</tbody></table></div>
+<h4>当前套件输出的分数</h4>
+<p><code>score.json</code> 以<strong>用例执行次</strong>为单位。<code>verdict</code> 为 <code>true</code>、<code>false</code>、<code>null</code> 分别计入 <code>passed</code>、<code>failed</code>、<code>undetermined</code>。<code>score = passed / total</code>，重复提交进入总数，无法判定的用例也保留在分母中。例如项目 README 用 4 次通过、1 次失败、1 次无法判定说明得分为 4/6；这是公式示例。要解释一个实际分数，须同时给出部署、用例清单、重复次数和三项计数。<a href="../../inference-reliability-benchmark/src/reliability_benchmark/cli.py">评分代码，第 52–60 行</a> · <a href="../../inference-reliability-benchmark/README.md">项目 README，第 26–36 行</a></p>
+<p>若要估计生产环境的无故障运行概率、平均失效间隔（MTBF）或年度可用性，还需要代表真实使用的负载与故障分布、实际暴露时长以及多次独立观察。固定用例中主动制造的故障发生频率由实验者决定。由此能比较的是<strong>给定故障与服务要求时的表现</strong>。同一轮故障下的一百条请求提供一百个请求结果，只提供一次故障试验；不确定性应按独立运行统计。<a class="cite" href="#ref-R02" title="Lyu (2007). Software Reliability Engineering: A Roadmap. FOSE, 153–170." aria-label="参考文献 R02">[R02]</a><a class="cite" href="#ref-X02" title="NIST/SEMATECH e-Handbook of Statistical Methods, §8.1.2.2. Reliability or survival function." aria-label="参考文献 X02">[X02]</a><a class="cite" href="#ref-X03" title="NIST/SEMATECH e-Handbook of Statistical Methods, §8.1.3.1. Censoring." aria-label="参考文献 X03">[X03]</a></p>
+</article>
+<article id="case-reuse"><h3>哪些业界用例可以移植到当前套件</h3>
+<p>现有六例已经覆盖指定逻辑 rank 故障、缩容和按 ID 显式取消。筛选新用例时，最值得追问的是：<strong>即使六例全部通过，哪一种具体错误仍然可能发生？</strong>以下同时考察跨系统 benchmark 研究和产品的可执行回归测试。前者提供公平比较的实验办法，后者往往已经写明输入、操作次序和错误判据。</p>
+<h4>三项研究为选例提供的依据</h4>
+<p><strong>故障恢复要在持续进流量时测。</strong>基于 ShuffleBench 的跨框架研究持续向 Flink、Kafka Streams 和 Spark Structured Streaming 送入事件，分别移除 1、2 或 4 个 worker pod，观测输入与输出吞吐、延迟和未处理积压。一个框架重新产出结果时，故障期间堆积的工作可能还要几分钟才能处理完。移植到引擎时，可保留恒定到达、故障前基线、故障后持续采样三个条件，把每条推理请求的在途、完成和明确失败分别计数。Kafka 的积压语义、重放和 exactly-once 保证需要留在原系统的语境中。<a class="cite" href="#ref-Y01" title="Vogel 等. A Comprehensive Benchmarking Analysis of Fault Recovery in Stream Processing Frameworks." aria-label="参考文献 Y01">[Y01]</a></p>
+<p><strong>过载要给出相对于当前容量的压力。</strong>Breakwater 把微秒级 RPC 服务的需求突然提高到处理能力的 1.4 倍，比较不同保护策略多久恢复稳定。这个实验说明为什么相同的请求数不能代表相同的压力。推理端可固定输入输出长度分布，在同一部署上标定可持续到达率，然后升压再撤压，分别报告拒绝、超时、按时完成和积压消退。1.4 倍可以作为一个实验点；微秒级 RPC 的毫秒恢复结果无法用作 LLM 的通过线。<a class="cite" href="#ref-R14" title="Cho 等 (2020). Overload Control for µs-scale RPCs with Breakwater. OSDI, 299–314." aria-label="参考文献 R14">[R14]</a></p>
+<p><strong>长稳需要资源和服务两条时间序列。</strong>GPU 推理老化研究用同一模型比较独立 vLLM、Triton 承载的 vLLM 与 PyTorch/Hugging Face 基线。主实验每种部署运行 36 小时，用相同的泊松到达负载，并以 5 秒间隔采集进程资源。其观察窗内，客户端指标整体平稳，但进程私有驻留内存 USS 已显出上升趋势。可以移植负载、采样和趋势分析方法；单个正斜率只能证明特定窗口的增长。将其归因为泄漏或判定服务不达标还各需一项独立证据。<a class="cite" href="#ref-R19" title="Cotroneo &amp; Cukic (2026). Characterizing Software Aging in GPU-Based LLM Serving Systems. arXiv:2606.11916v1." aria-label="参考文献 R19">[R19]</a></p>
+<h4>按实际输入和判据筛选的候选用例</h4>
+<p><strong>可直接移植场景</strong>表示原实验已经给出可区分成功与失败的行为，可以保留该判据，用已有公开操作表达；只有下方提供的 YAML 已经通过本地绑定与夹具验证。<strong>需适配</strong>表示还要解决明确的请求归属、负载或资源采样问题。整套提交仍使用部署者选择的同一份配置。源测试的模型、实例数、启动开关只用于解释原实验。</p>
+<div class="table-wrap"><table class="wide"><thead><tr><th style="width:18%">方向 / 来源</th><th style="width:37%">原测试施加什么、怎样判错</th><th>迁到当前套件的做法、增量与限制</th></tr></thead><tbody>
+<tr><td>C3 · 两条活动流定向取消<br>SGLang scripted runtime</td><td><code>test_abort_single_handle_leaves_other_reqs_running</code> 启动两条请求，让保留请求进入 decode 后取消另一条。在最多 16 次调度推进内检查目标已结束且旁路请求仍未结束，最后主动清理旁路。<a class="cite" href="#ref-Y02" title="SGLang. test_abort_single_handle_leaves_other_reqs_running." aria-label="参考文献 Y02">[Y02]</a></td><td><strong>可直接移植场景，已有候选 YAML。</strong>当前六例中的错 ID 对照不能检出“任意有效 ID 都终止全部活动流”的实现。候选用例观察两个独立客户端流，检查目标出现 <code>abort</code>，旁路按长度预算正常结束。客户端观测覆盖交付行为，无法精确对齐内部第几个调度步。</td></tr>
+<tr><td>C3 · 请求错误隔离<br>vLLM V1</td><td><code>test_async_llm_processor_error</code> 并发提交三条空 token 列表，每条均须产生请求级错误，随后一个合法请求须交付 5 个 token。上游还读取引擎自身的错误状态。<a class="cite" href="#ref-Y03" title="vLLM v0.11.0. test_async_llm_processor_error." aria-label="参考文献 Y03">[Y03]</a></td><td><strong>可直接移植「坏请求后仍能服务」的判据。</strong>在已声明空 token 输入非法的协议上发送等价输入，通过公开响应区分参数错误、服务端崩溃和超时，再验证好请求。<code>harness.net.http_request</code> 可收发并保留非 2xx 正文；需要按协议绑定非法载荷。允许空文本的接口不能用空字符串冒充原测试条件。</td></tr>
+<tr><td>C2 · 批量客户端超时后继续服务<br>vLLM OpenAI 服务测试</td><td><code>test_request_cancellation</code> 并发提交 200 个长请求，生成上下限均设为 10,000 token，客户端超时 0.5 秒。逐一要求客户端超时，排除参数错误等提前失败。再给短请求 5 秒、上限 10 个 token，要求收到一个 choice。<a class="cite" href="#ref-Y04" title="vLLM v0.11.0. test_request_cancellation." aria-label="参考文献 Y04">[Y04]</a></td><td><strong>优先适配。</strong>测隐式断连和撤压后接单，补足显式取消覆盖。记录实际发送次数与重试、服务确实接到的负载、短探针是否按期完成。共同负载档位、时限和输出预算须预先约定，先验证小负载下同一长请求合法。原测试没有断言每个后端 KV 块归还，也没有测持续容量恢复。</td></tr>
+<tr><td>C2 · 队列满与排队过期<br>Triton Server QA</td><td><code>test_max_queue_size</code> 先占用执行资源，再发十个请求，在其固定队列配置下应恰有两个因队满被拒；其他错误也会令测试失败。独立的 <code>test_default_queue_policy_timeout_prompt_response</code> 让已排队请求等待，验证回调收到明确的队列过期错误。<a class="cite" href="#ref-Y05" title="Triton Inference Server r25.10. ModelQueueTest.test_max_queue_size." aria-label="参考文献 Y05">[Y05]</a><a class="cite" href="#ref-Y06" title="Triton Inference Server r25.10. test_default_queue_policy_timeout_prompt_response." aria-label="参考文献 Y06">[Y06]</a></td><td><strong>可复用两种不同失败的判据。</strong>分别测“进不了队列”和“进队后等到过期”。若部署公开队列上限和状态，可按观察到的剩余槽位构造超额请求；在无法确认槽位持续占用时，不要求精确拒绝数。拒绝原因来自服务响应，客户端等待超时须另计。撤压后的短请求为本项目可加的后置检查。</td></tr>
+<tr><td>C1 · 承载原请求的 worker 退出<br>NVIDIA Dynamo</td><td><code>test_request_migration_vllm_aggregated</code> 有硬退出和优雅退出两类触发。迁移允许时检验原请求继续并完成，禁用迁移的对照应收到 API 错误。部分路径还检验长度、替代 worker 的生成以及迁移计数。<a class="cite" href="#ref-Y07" title="NVIDIA Dynamo. test_request_migration_vllm_aggregated." aria-label="参考文献 Y07">[Y07]</a><a class="cite" href="#ref-C01" title="Dynamo migration test assertions" aria-label="参考文献 C01">[C01]</a></td><td><strong>可移植场景，需替换故障定位。</strong>当前在途隔离用例杀的是另一条路由，这里要命中承载原请求的成员。先用结构化路由或定向请求确认所有者与承接者，再注入。上游有依赖 worker 日志定位的步骤，本项目应使用公开接口。原连接续传、明确失败、有新请求可服务分开记；比较能否续传时，各部署使用同一项通过要求。</td></tr>
+<tr><td>C4 · 恒定负载下的内存增长<br>Triton Server QA</td><td><code>L0_memory_growth</code> 重复运行固定负载，用 Massif 记录服务端堆分配，判定时从中段取样。其特定模型使用 100 MB 的增长线，并设有故意通过慢模型形成积压、应被判为无界增长的对照，能发现始终报通过的检查器。<a class="cite" href="#ref-Y08" title="Triton Inference Server r25.10. L0_memory_growth/test.sh." aria-label="参考文献 Y08">[Y08]</a></td><td><strong>可移植工作循环与正反对照。</strong>沿用当前部署，按同一进程作用域采 USS 或公开的资源账本，记录预热、等负载窗口与排空后残留；再发送同一服务探针。Massif 的堆分配和 USS 是不同观测量，原来的 100 MB 不适用于后者。需要结构化周期采样，并按部署噪声确定实际有意义的变化量。</td></tr>
+<tr><td>C4 · 客户端异常混合长跑<br>Triton Server QA</td><td><code>L0_long_running_stress</code> 以可记录的随机种子和每线程随机序列，长时间混合客户端超时、中途退出、缺结束标志的有状态请求等，分场景累计失败。驱动默认时长为 25,000 秒。<a class="cite" href="#ref-Y09" title="Triton Inference Server r25.10. L0_long_running_stress/stress.py." aria-label="参考文献 Y09">[Y09]</a><a class="cite" href="#ref-Y10" title="Triton Inference Server r25.10. L0_long_running_stress/scenarios.py." aria-label="参考文献 Y10">[Y10]</a></td><td><strong>复用调度方式。</strong>对生成服务选择已有合同的事件，如正常完成、客户端断连、定向取消；保留种子、实际事件次序、各类分母和首个反例。同一实例运行，按窗口检查有效完成量和资源。Triton 序列协议的 START/END 标志不直接等价于 LLM 的流式结束事件。</td></tr>
+</tbody></table></div>
+<p>故障发现研究还可提供后续用例来源。GRIEF 的 LLM serving 模糊测试研究记录了一条包含 53 个事件的崩溃轨迹，涉及请求长度、共享前缀边界、抢占和不同 LoRA 请求的组合。它解释了为什么单独拉高并发可能始终碰不到缺陷。论文对部分故障载荷和复现细节做了删节。纳入固定套件时，应选择确有公开可重放输入、能观察外部服务失效的一例，锁定触发条件与判据；当前仅将该研究列作寻找复现样例的来源。<a class="cite" href="#ref-Y11" title="Continuous Discovery of Vulnerabilities in LLM Serving Systems with Fuzzing." aria-label="参考文献 Y11">[Y11]</a></p>
+<h4>可执行样例与首批取舍</h4>
+<p><a href="candidates/cancel-one-of-two-streams.yaml" download>候选用例 cancel-one-of-two-streams.yaml</a> 只调用 <code>stream.start</code>、<code>stream.await_tokens</code>、<code>stream.abort</code> 和 <code>stream.collect</code>。两条流各自出现至少 8 个 token 且客户端尚未观察到终态后，仅向目标 <code>rid</code> 发取消。目标须以 <code>abort</code> 提前结束，旁路须以 <code>length</code> 交付完整的 1,024 个 token 计数，两条流都要保持自己的 <code>rid</code> 并收到 <code>[DONE]</code>。客户端可能已缓冲事件，因此这条合同不涉及两条请求是否曾在同一 GPU 批次中执行。</p>
+<div class="table-wrap"><table><thead><tr><th>本地受控 HTTP 服务实际行为</th><th>取消应答</th><th>目标流</th><th>旁路流</th><th>用例结果</th></tr></thead><tbody>
+<tr><td>只中止目标</td><td>200</td><td>abort / 9</td><td>length / 1024</td><td>通过</td></tr>
+<tr><td>错误地中止两条流</td><td>200</td><td>abort / 9</td><td>abort / 9</td><td>失败，<code>keep_terminal</code></td></tr>
+<tr><td>受理后忽略取消</td><td>200</td><td>length / 1024</td><td>length / 1024</td><td>失败，<code>victim_terminal</code></td></tr>
+</tbody></table></div>
+<p>这份候选 YAML 已用当前 SGLang 操作适配器完成静态绑定，并运行上述三种可控服务行为，三个结果均由保存的记录离线复算。它尚未纳入六例正式套件，也尚未在真实 GPU 部署上运行。当前 <code>vllm-baseline.yaml</code> 的 HTTP 适配器将这四个操作均标为 <code>unavailable</code>，即使 <code>validate</code> 能验证 YAML，也尚不能据此在该模板上测量同一个行为。以新增覆盖为准，首批值得做的是<strong>双流定向取消、批量超时后的短请求、固定负载下的资源增长</strong>。三者分别检验邻居是否被误伤、撤压后服务是否回来、服务仍可用时资源是否已在累积。C1 优先增加命中原请求宿主的迁移合同；继续增加缩容轮数不会替代这个实验。</p>
+<p>在已安装 Harness 的目标 Linux 环境，可用下面的命令独立运行候选用例。<code>selected.yaml</code> 是提交者选择且具备所需操作的部署模板，结果目录取新的路径。正式 Benchmark 的 <code>run</code> 命令只接受已打包的用例 ID。</p>
+<pre class="sample"><code>reliability-harness run --template selected.yaml --case cancel-one-of-two-streams.yaml --output-dir results/targeted-cancel</code></pre>
+<details><summary>查看完整候选 YAML</summary><pre class="sample"><code># Portable client-visible case derived from SGLang&#x27;s targeted abort test.
+# Research candidate. The external adapter must support the four stream operations.
+# Source Y02: sgl-project/sglang at 751fa99d7e9e, test/registered/scripted_runtime/test_scripted_runtime_core.py:358.
+schema_version: 1
+id: cancel-one-of-two-streams
+engine_policy: require_ready
+tasks:
+  keep:
+    operation_id: stream.start
+    arguments: {text: &quot;Continue the list: 1, 2, 3,&quot;, max_new_tokens: 1024, ignore_eos: true}
+    timeout: 60
+  keep_active:
+    operation_id: stream.await_tokens
+    arguments: {handle_id: {ref: /current/keep/output/handle_id}, min_tokens: 8}
+    timeout: 90
+  keep_end:
+    operation_id: stream.collect
+    arguments: {handle_id: {ref: /current/keep/output/handle_id}}
+    timeout: 180
+  victim:
+    operation_id: stream.start
+    arguments: {text: &quot;Continue the list: 1, 2, 3,&quot;, max_new_tokens: 1024, ignore_eos: true}
+    timeout: 60
+  victim_active:
+    operation_id: stream.await_tokens
+    arguments: {handle_id: {ref: /current/victim/output/handle_id}, min_tokens: 8}
+    timeout: 90
+  victim_end:
+    operation_id: stream.collect
+    arguments: {handle_id: {ref: /current/victim/output/handle_id}}
+    timeout: 30
+  cancel_victim:
+    operation_id: stream.abort
+    arguments: {rid: {ref: /current/victim/output/rid}}
+    timeout: 10
+
+criteria:
+  distinct_streams_opened: &amp;opened
+    and:
+      - {ne: [{ref: /runs/keep/0/output/rid}, {ref: /runs/victim/0/output/rid}]}
+      - {eq: [{ref: /runs/keep/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/victim/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/keep/0/output/content_type}, text/event-stream]}
+      - {eq: [{ref: /runs/victim/0/output/content_type}, text/event-stream]}
+  keep_active_before_cancel: &amp;keep_active
+    and:
+      - {eq: [{ref: /runs/keep_active/0/output/rid}, {ref: /runs/keep/0/output/rid}]}
+      - {eq: [{ref: /runs/keep_active/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/keep_active/0/output/error}, null]}
+      - {eq: [{ref: /runs/keep_active/0/output/finish_type}, null]}
+      - {eq: [{ref: /runs/keep_active/0/output/ended}, false]}
+      - {ge: [{ref: /runs/keep_active/0/output/completion_tokens}, 8]}
+      - {lt: [{ref: /runs/keep_active/0/output/completion_tokens}, 1024]}
+  victim_active_before_cancel: &amp;victim_active
+    and:
+      - {eq: [{ref: /runs/victim_active/0/output/rid}, {ref: /runs/victim/0/output/rid}]}
+      - {eq: [{ref: /runs/victim_active/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/victim_active/0/output/error}, null]}
+      - {eq: [{ref: /runs/victim_active/0/output/finish_type}, null]}
+      - {eq: [{ref: /runs/victim_active/0/output/ended}, false]}
+      - {ge: [{ref: /runs/victim_active/0/output/completion_tokens}, 8]}
+      - {lt: [{ref: /runs/victim_active/0/output/completion_tokens}, 1024]}
+  cancel_acknowledged:
+    and:
+      - {eq: [{ref: /runs/cancel_victim/0/arguments/rid}, {ref: /runs/victim/0/output/rid}]}
+      - {eq: [{ref: /runs/cancel_victim/0/output/status_code}, 200]}
+  victim_terminal:
+    and:
+      - {eq: [{ref: /runs/victim_end/0/output/rid}, {ref: /runs/victim/0/output/rid}]}
+      - {eq: [{ref: /runs/victim_end/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/victim_end/0/output/error}, null]}
+      - {eq: [{ref: /runs/victim_end/0/output/done}, true]}
+      - {eq: [{ref: /runs/victim_end/0/output/finish_type}, abort]}
+      - {lt: [{ref: /runs/victim_end/0/output/completion_tokens}, 1024]}
+      - {ge: [{ref: /runs/victim_end/0/output/completion_tokens}, {ref: /runs/victim_active/0/output/completion_tokens}]}
+  keep_terminal:
+    and:
+      - {eq: [{ref: /runs/keep_end/0/output/rid}, {ref: /runs/keep/0/output/rid}]}
+      - {eq: [{ref: /runs/keep_end/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/keep_end/0/output/error}, null]}
+      - {eq: [{ref: /runs/keep_end/0/output/done}, true]}
+      - {eq: [{ref: /runs/keep_end/0/output/finish_type}, length]}
+      - {eq: [{ref: /runs/keep_end/0/output/completion_tokens}, 1024]}
+
+flow:
+  - parallel:
+      open_keep: {run: keep}
+      open_victim: {run: victim}
+  - if: *opened
+    then:
+      - parallel:
+          observe_keep: {run: keep_active}
+          observe_victim: {run: victim_active}
+      - if: {and: [*keep_active, *victim_active]}
+        then:
+          - cancel_victim
+          - parallel:
+              finish_keep: {run: keep_end}
+              finish_victim: {run: victim_end}
+</code></pre></details>
+</article>
+
+<article id="c3-cases"><div class="eyebrow">08.2 / 常规服务交互</div><h3>C3 用例研究：一次正常服务操作怎样使另一条请求出错</h3>
+<p class="dek">推理引擎让多条请求共享计算批次和部分 KV 存储，但每条请求仍拥有自己的生成预算、取消对象、输出通道和终态。C3 最有价值的用例会刻意让<strong>一条请求改变共享状态，同时用另一条请求见证它本应保持的行为</strong>。只验证被取消的一方，很容易放过连带损坏；只比较整批的平均速度，也很难发现某一条流已经失去接收方。</p>
+<div class="section-links"><a href="candidates/c3-first-round/C3_常规服务操作候选.html">11 个可执行候选与判分记录</a><a href="#c3-studies">论文实际测什么</a><a href="#c3-interleaving">长短请求与取消</a><a href="#c3-catalog">36 项候选</a><a href="#c3-selection">哪些进主集</a></div>
+<h4 id="c3-studies">三种研究对象，三种不同的证据</h4>
+<p><strong>ShuffleBench 原论文考察持续流上的数据重分布。</strong>输入记录从 Kafka 分区进入，匹配器为每个命中的查询复制记录并附查询键，各执行实例按键重新分发并维护局部聚合状态。作者在 Flink、Hazelcast、Kafka Streams、Spark Structured Streaming 上实现同一负载，比较不同配置下的吞吐和事件延迟。其设计价值在于各框架执行相同的数据处理语义，系统内部可以各自实现。<a class="cite" href="#ref-Z01" title="Henning et al. ShuffleBench: A Benchmark for Large-Scale Data Shuffling Operations with Distributed Stream Processing Frameworks. ICPE 2024." aria-label="参考文献 Z01">[Z01]</a></p>
+<p><strong>后续故障恢复研究在 ShuffleBench 的负载上做了两套真实操作。</strong>一套每 5 分钟删除随机 1、2 或 4 个 worker pod，Kubernetes 可以补建；另一套每 10 分钟让两个随机 worker pod 不可用 5 分钟，期间不补建。研究比较 Flink、Kafka Streams 和 Spark Structured Streaming，持续采集输入/输出吞吐、延迟分位数和 Kafka 消费积压。表现好意味着恢复产出的同时追平积压、延迟持续回到基线附近；开始有输出但长期落后，是另一种结果。其单 pod 删除实验中，以 p90 延迟判恢复时，Flink 和 Spark 的中位用时分别为 69.5 秒和 68.5 秒，Spark 的波动更大。这是特定实验下的比较，没有为所有系统规定合格秒数。对 C3 可以借鉴其中的独立见证流和操作前后连续观测，杀 pod 属于 C1。<a class="cite" href="#ref-Y01" title="Vogel 等. A Comprehensive Benchmarking Analysis of Fault Recovery in Stream Processing Frameworks." aria-label="参考文献 Y01">[Y01]</a></p>
+<p><strong>《A First Look at Bugs in LLM Inference Engines》研究历史缺陷。</strong>作者从 vLLM、llama.cpp、MLC-LLM、TensorRT-LLM、DeepSpeed 五个项目按标签收集已关闭的候选 issue，经抽样和人工排除，再依据报告、代码、讨论和修复记录整理症状、根因、组件、修复方式等。公开 CSV 有 929 行，含 vLLM 290 行，其中 270 行标为 Inference/Serving。期刊正文写五个引擎共有 664 个推理/服务阶段缺陷，逐行统计公开 CSV 的同名 Phase 得到 661；两处口径在本文分别保留。CSV 的一行是一个研究记录，既没有统一运行脚本，也不表示今天的引擎还存在该缺陷。它最适合用于选择反例，然后回到 issue 查原作者到底执行了什么。<a class="cite" href="#ref-Z02" title="A First Look at Bugs in LLM Inference Engines. ACM TOSEM." aria-label="参考文献 Z02">[Z02]</a><a class="cite" href="#ref-Z03" title="infbug. Published labeled dataset for A First Look at Bugs in LLM Inference Engines." aria-label="参考文献 Z03">[Z03]</a></p>
+<div class="table-wrap"><table class="wide"><thead><tr><th>可定位的历史报告</th><th>报告者实际做了什么、看到了什么</th><th>C3 据此可以判哪件事</th></tr></thead><tbody>
+<tr><td>vLLM #6586</td><td>在 v0.5.2、PP=2 的部署上分两拨发送并发请求，再终止客户端。报告记录了后台引擎循环停止和 KeyError。报告者将其归因于某条请求已经在一侧调度，另一侧处理取消后仍有迟到输出。<a class="cite" href="#ref-Z13" title="vLLM issue #6586 · 流水线并行下取消在途请求使后台循环停止" aria-label="参考文献 Z13">[Z13]</a></td><td>断开的客户端无法再接收终态，应用仍连接的见证流和故障后的新请求判定服务是否被连带破坏。内部原因是报告者的解释，外部失效有独立证据。见 08。</td></tr>
+<tr><td>vLLM #3574 与 #3572</td><td>前者用停止串 DEFGHIJ，服务在最后的 J 到达前已发出 DEF、G、HI。后者用停止串 DE，一个 token 却解码为 DEF，服务继续生成。两者都可由同一个字母表提示触发。<a class="cite" href="#ref-Z14" title="vLLM issue #3574 · 流已发出 stop 串的部分前缀" aria-label="参考文献 Z14">[Z14]</a><a class="cite" href="#ref-Z15" title="vLLM issue #3572 · stop 命中在一个 token 的解码文本内部" aria-label="参考文献 Z15">[Z15]</a></td><td>前者检查跨片段缓冲，后者检查一个 token 内的匹配位置。合并成“设置 stop 能否停”会漏掉两种独立错误。见 25、26。</td></tr>
+<tr><td>vLLM #5885 与 #6137</td><td>前者在 Phi-3 Vision 上并发图片请求时遇到内部类型错误，服务随后拒绝更多请求，报告者用客户端串行化规避。后者给开启推测解码的服务发送 n&gt;1 的请求，报告了张量形状不匹配。<a class="cite" href="#ref-Z17" title="vLLM issue #5885 · 多路图像请求导致后续服务受阻的历史观察" aria-label="参考文献 Z17">[Z17]</a><a class="cite" href="#ref-Z16" title="vLLM issue #6137 · 并行候选与推测解码组合触发 shape mismatch" aria-label="参考文献 Z16">[Z16]</a></td><td>前者有天然的串行对照，适合验证请求是否互相影响。后者必须先核对多候选与推测解码的组合合同，才能决定期待成功还是请求级拒绝。见 35、23。</td></tr>
+</tbody></table></div>
+<h4 id="c3-interleaving">怎样设计「长短请求组合取消」</h4>
+<p><strong>先选清楚哪个“长”可能造成故障。</strong>长输入、短输出的成本集中在首 token 之前，开启分块预填充时还可能多次进入调度。短输入、长输出很快产生首 token，但会在解码批次中停留很多轮。把两者都标成“长请求”，即使复现挂起，也分不清是取消没有跨过 prefill 交接，还是 decode 批次压缩后遗失了请求映射。Orca 的迭代级调度与 Sarathi-Serve 的分块预填充解释了这两个实验为什么要分开。<a class="cite" href="#ref-Z04" title="Yu et al. Orca: A Distributed Serving System for Transformer-Based Generative Models. OSDI 2022." aria-label="参考文献 Z04">[Z04]</a><a class="cite" href="#ref-Z05" title="Agrawal et al. Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve. OSDI 2024." aria-label="参考文献 Z05">[Z05]</a></p>
+<p>以一份固定部署为例，A 用 64 个输入 token、最多生成 512 个，B 用 2,048 个输入、最多生成 8 个，C 为 32 入、16 出的独立见证请求。数字是工作负载示例，应按实际分词和模型上下文核对；做精确长度断言还要固定 EOS 策略。分别单跑 A、B、C 取得合法基线，再运行无取消的三请求混合对照。给每次提交不同 ID，并在客户端逐事件记录受理、首个有效输出、控制应答、终态与流结束。以下实验沿用同一套参数，只改变取消对象和时机。</p>
+<div class="table-wrap"><table class="wide"><thead><tr><th>操作次序与必要前提</th><th>可能的失效路径</th><th>怎样用观察区分结局</th></tr></thead><tbody>
+<tr><td><strong>取消长解码 A。</strong>A 已输出至少 8 个 token 后送入长 prefill 的 B，让 C 保持可观测。趁 A 未终止时只取消 A。</td><td>调度循环要跳过 A 尚在途的结果、移除 A 的输出接收方，同时还要把 B、C 的批次位置映射回各自 ID。把“第几行”错当成“哪条请求”，可能误发终态或丢掉幸存者。</td><td>A 提前终止，B、C 各按自己的合同完成。A 正常 abort 而 C 也 abort，是取消隔离失败；C 只是变慢时按事先约定的截止时间判，另报延迟。对比无取消组可判断慢是否本来就由长 prefill 引起。</td></tr>
+<tr><td><strong>取消长预填充 B。</strong>A 已经在解码，B 尚未产出首 token。要声称命中分块 prefill，必须另有 B 专属的阶段观测和此时已知的取消标识，再只取消 B。</td><td>B 可能正从当前分块槽回到调度队列，也可能在 P/D 部署中准备交接。取消若只查当前槽，B 换位置后就可能继续执行；迟到的完成回调还可能把已取消的交接重新标成就绪。<a class="cite" href="#ref-Z09" title="SGLang · deferred chunked-prefill abort tests" aria-label="参考文献 Z09">[Z09]</a><a class="cite" href="#ref-Z11" title="SGLang · prefill result cleanup" aria-label="参考文献 Z11">[Z11]</a></td><td>B 的合法终态、A/C 的连续交付、后续短探针应分别验证。首 token 前没响应也可能仅是排队。当前通用流操作不能凭沉默证明 prefill，更不能据此声称 KV 已回收。</td></tr>
+<tr><td><strong>取消逼近自然完成的短流。</strong>等短流接近预算再发取消，同时持续读 A 和短流，在截止前收齐所有响应。</td><td>自然完成和控制命令均可能先取得终止权。独立检查两次调用的 HTTP 状态会漏掉双终态、重复清理和没有回收等待者等竞态。</td><td>未规定竞态优先级时，短流以 length 或 abort 结束都可能合法；每条流只提交一个有效终态，终态后无正文，旁路不受影响。没有观察到目标交错则注明未命中。</td></tr>
+</tbody></table></div>
+<p>已有双流 YAML 提供了这个分析的一个可复算切片。在仅终止目标与误杀两条流的两次本地受控执行里，取消端都返回 200，目标流也都在计数 9 时 abort；差别只在旁路，前者以 length 到达 1,024，后者同样在 9 时 abort。仅读目标流会让两个实现都通过。该样例只证明客户端隔离判据能够检错，不能单凭缓冲的 SSE 事件证明两条流在同一 GPU 批次中。<a href="#case-reuse">候选 YAML 与夹具结果</a></p>
+<h4 id="c3-catalog">36 项候选用例的动作、目标和判据</h4>
+<p>按来源，36 项中有 13 项取自上游用例、7 项取自历史缺陷、16 项由机制推导。按可测条件，14 项可先纳入，20 项依赖部署能力或观测条件，2 项保留作组件诊断。下表的“上游用例”表示已有可定位测试，迁到公开接口时的加强项单列说明；“缺陷派生”由历史报告重建；“机理推导”是本文提出的实验。编号代表不同的待证性质。参数扫描合在一行。<strong>可先纳入</strong>表示外部服务合同和最小反例较清楚，<strong>条件纳入</strong>需要指定接口或阶段观测，<strong>诊断储备</strong>需要受控内部状态。三种判断均针对选例，不代表已经实现、跨引擎通过或在 GPU 上复现。阶段未命中与服务违约应分别解释，正式套件的总分仍遵守其原有规则。</p>
+<div class="section-links"><a href="#c3-mix">01–06 长短请求如何改变同一批次</a><a href="#c3-cancel">07–12 取消、断连与迟到结果</a><a href="#c3-rid">13–18 请求 ID、输入拒绝与部分派发</a><a href="#c3-cache">19–24 共享 KV、分叉和独立分支</a><a href="#c3-streaming">25–30 流式交付、停止串与增量解析</a><a href="#c3-api">31–36 模型接口、会话上下文与输入边界</a></div>
+<h4 id="c3-mix">长短请求如何改变同一批次</h4><p>请求有两个独立的长度。输入长会拉长预填充（prefill），输出长使请求在多轮解码（decode）中持续占位。迭代级调度允许请求逐轮加入和退出；批次中的行号可以变化，请求的身份、已生成长度和完成状态必须随它一起移动。<a class="cite" href="#ref-Z04" title="Yu et al. Orca: A Distributed Serving System for Transformer-Based Generative Models. OSDI 2022." aria-label="参考文献 Z04">[Z04]</a><a class="cite" href="#ref-Z05" title="Agrawal et al. Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve. OSDI 2024." aria-label="参考文献 Z05">[Z05]</a></p>
+<div class="table-wrap"><table class="wide"><thead><tr><th style="width:17%">用例与证据</th><th style="width:24%">动作与命中条件</th><th style="width:20%">设计目标与失效机理</th><th style="width:18%">好的表现</th><th>坏的表现与证据边界</th></tr></thead><tbody>
+<tr id="c3-ex-01"><td><b>01　长输入插入活动解码</b><br><small>机理推导 · 可先纳入</small></td><td>先让 A 短输入、长输出，收到第 8 个 token 后提交 B 长输入、短输出；参照组只把 B 的输入缩短。</td><td>检验长 prefill 占用计算时 A 的输出通路是否继续工作，记录插入前后 A 的 token 间隔。</td><td>A、B 各按自己的预算结束；若已有逐 token 时限，按该时限判。</td><td>A 停滞至截止或漏终态。间隔变长而仍满足合同，只记性能变化。</td></tr>
+<tr id="c3-ex-02"><td><b>02　长解码存续时接入短请求</b><br><small>机理推导 · 可先纳入</small></td><td>A 预留长输出，首 token 后送短请求 B；与相同 B 单独运行对照，整场处于支持负载。</td><td>验证有限个活跃长请求下的接单与完成。只有并发服务合同明确时才评判 B 是否必须早于 A 完成。</td><td>B 在约定期限内按自己的短预算完成，A 继续交付。</td><td>B 挂起或被错误取消；无并发次序承诺时，单纯排在 A 后面没有违反合同。</td></tr>
+<tr id="c3-ex-03"><td><b>03　三流中间一条先结束</b><br><small>机理推导 · 可先纳入</small></td><td>A、C 请求较长输出，B 只要 1 个 token。观察 B 与至少一条长流在客户端窗口重叠，记录 B 完成后 A、C 的后续事件。</td><td>让中途移除成员后的批次重排暴露行号与请求映射错误。</td><td>B 的流只终止一次，A、C 仍带自己的 ID 和预算完成。</td><td>B 的终态结束了 C，A/C 换了 ID，或幸存流再无终态。要声称命中特定物理行需调度探针。</td></tr>
+<tr id="c3-ex-04"><td><b>04　同 prompt、不同生成预算</b><br><small>机理推导 · 可先纳入</small></td><td>A、B 输入相同，分别请求 8 和 64 个输出 token；在允许忽略 EOS 的部署上重叠提交，再交换预算。</td><td>输入可共享，采样参数和长度计数仍应请求私有。交换预算可鉴别请求身份与服务顺序。</td><td>两条流分别报告其预算和 length，交换后结果随请求参数变化。</td><td>两条流都在 8 停、都跑到 64，或某条流使用邻居的 finish reason。</td></tr>
+<tr id="c3-ex-05"><td><b>05　流式与非流式共存</b><br><small>机理推导 · 可先纳入</small></td><td>A 使用 SSE 持续生成，B 在 A 活动时请求一次性 JSON 响应，记录各自传输与完成方式。</td><td>同一执行批次之上的响应组装器维护两种交付方式。</td><td>A 的 SSE 终态完整，B 只交付自己的完整 JSON 结果。</td><td>B 收到零散 SSE，A 收到 B 的结果，或一方结束使另一方永远等待。</td></tr>
+<tr id="c3-ex-06"><td><b>06　入队后、首次执行前取消</b><br><small>机理推导 · 条件纳入</small></td><td>占住当前可执行槽，让 B 入队；用可归属 B 的排队事件作前提，取消 B，再放行占槽请求并送正常 C。</td><td>等待队列和取消索引可能不同步，已经撤销的 B 可能又被选来生成。</td><td>B 按接口约定取消，释放条件后不会再次交付正常生成，C 正常。</td><td>B 撤销后重新输出或堵住队列。仅观察到“还没有首 token”无法证明 B 在排队。</td></tr>
+</tbody></table></div>
+<h4 id="c3-cancel">取消、断连与迟到结果</h4><p>在途操作可能同时存在于前端的请求表、调度队列和已经发往设备的批次中。客户端结束连接只说明传输关闭。调度器处理取消、设备返回旧结果、KV 或请求槽能够再利用，可能在不同时间发生。普通服务操作本身即可触发这些次序，无须制造设备故障。</p>
+<div class="table-wrap"><table class="wide"><thead><tr><th style="width:17%">用例与证据</th><th style="width:24%">动作与命中条件</th><th style="width:20%">设计目标与失效机理</th><th style="width:18%">好的表现</th><th>坏的表现与证据边界</th></tr></thead><tbody>
+<tr id="c3-ex-07"><td><b>07　双活动流定向取消</b><br><small>上游用例 <a class="cite" href="#ref-Y02" title="SGLang. test_abort_single_handle_leaves_other_reqs_running." aria-label="参考文献 Y02">[Y02]</a> · 可先纳入</small></td><td>A、B 各已交付 token 且客户端未见终态，只向 A 的 ID 发取消，继续读取两条流。</td><td>验证有效 ID 的取消范围。已有六例中的错 ID 对照不能发现“任何有效 ID 都误杀全体”。</td><td>A 提前以 abort 结束，B 继续按自己预算正常结束。</td><td>A、B 同时中止，或 A 继续跑满预算。已有候选 YAML 与双向反例记录。</td></tr>
+<tr id="c3-ex-08"><td><b>08　一组在途客户端同时断开</b><br><small>缺陷派生 <a class="cite" href="#ref-Z13" title="vLLM issue #6586 · 流水线并行下取消在途请求使后台循环停止" aria-label="参考文献 Z13">[Z13]</a><a class="cite" href="#ref-Z20" title="vLLM issue #7877 · 多步调度下取消导致断言失败和进程退出" aria-label="参考文献 Z20">[Z20]</a> · 条件纳入</small></td><td>在流水线/多步调度部署中让多条请求陆续开始，两拨客户端离开，保留独立见证流，再送新请求。与相同流量但不断连对照。</td><td>已调度的结果可能迟于前端撤销到达；用健康用户请求检验错误能否越过取消对象。</td><td>被关闭的客户端无需再收终态，见证流完成，新请求在时限内可用。</td><td>其余流一起中断、引擎重启或新请求持续失败。内部竞态归因需附独立证据。</td></tr>
+<tr id="c3-ex-09"><td><b>09　分块 prefill 跨轮取消</b><br><small>上游用例 <a class="cite" href="#ref-Z09" title="SGLang · deferred chunked-prefill abort tests" aria-label="参考文献 Z09">[Z09]</a><a class="cite" href="#ref-Z10" title="SGLang · disaggregated chunked-prefill abort" aria-label="参考文献 Z10">[Z10]</a> · 条件纳入</small></td><td>在长输入被分块处理时登记取消，使请求在执行取消前离开当前分块槽，再让下一轮推进。</td><td>检验待处理取消是否仍关联原请求。上游分别有受控调度的组件测试和用长输入、反复发送取消的端到端测试。</td><td>原请求得到允许的取消终态；下一条正常请求能生成。</td><td>取消登记消失、误取消新占槽者或原请求挂起。无可归属阶段证据时只判端到端取消。</td></tr>
+<tr id="c3-ex-10"><td><b>10　P/D 交接窗口取消</b><br><small>上游用例 <a class="cite" href="#ref-Z11" title="SGLang · prefill result cleanup" aria-label="参考文献 Z11">[Z11]</a> · 条件纳入</small></td><td>在 prefill 最终结果即将发布时取消 A；观察这次尝试是否仍宣布 ready，再让独立请求 B 走同一路径。</td><td>取消方和 decode 接收方可能同时认为自己拥有或应释放该次 KV。</td><td>组件对照中已终止的尝试不发布 ready、按约释放；用户侧 A 不复活，B 可服务。</td><td>终态后同一次尝试仍交接，或 B 被遗留状态阻塞。无结构化交接观测时不判内部所有权。</td></tr>
+<tr id="c3-ex-11"><td><b>11　自然完成与取消争先</b><br><small>机理推导 · 可先纳入</small></td><td>让 A 接近其最大输出长度，发送取消，同时读至流结束；分别取得正常完成先到、取消先到的对照历史。</td><td>检查两个完成路径竞争时是否只提交一次终态。</td><td>允许 length 或 abort，取决于已生效的顺序。每次只出现一个合法终态。</td><td>同一 ID 同时出现 length 和 abort、终态后又有正文，或两条路径都不负责唤醒客户端。</td></tr>
+<tr id="c3-ex-12"><td><b>12　重复取消及已终止 ID</b><br><small>机理推导 · 可先纳入</small></td><td>对 A 连发两次取消，待 A 终态后再发一次；穿插一条具有不同 ID 的 B。</td><td>取消通常涉及移除队列项和归还资源，重复控制可能重复清理或影响旁路。</td><td>A 只结束一次，B 正常；第二次调用的响应按该 API 的幂等或明确拒绝约定。</td><td>第二次控制让服务异常，或 B 被清理。不同实现返回不同合法状态码不构成违约。</td></tr>
+</tbody></table></div>
+<h4 id="c3-rid">请求 ID、输入拒绝与部分派发</h4><p>请求 ID 往往同时关联待返回的生成器、事件队列和取消入口。连续使用相同 ID 与两次使用时段重叠，要求不同。带多个输入的客户端调用还可能已经派发了部分子请求才遇到错误。下列 ID 复用例限定为允许调用者指定或复用 ID 的接口。<a class="cite" href="#ref-Z07" title="SGLang · scheduler control integration tests" aria-label="参考文献 Z07">[Z07]</a><a class="cite" href="#ref-Z08" title="SGLang · tokenizer manager request-ID lifecycle tests" aria-label="参考文献 Z08">[Z08]</a></p>
+<div class="table-wrap"><table class="wide"><thead><tr><th style="width:17%">用例与证据</th><th style="width:24%">动作与命中条件</th><th style="width:20%">设计目标与失效机理</th><th style="width:18%">好的表现</th><th>坏的表现与证据边界</th></tr></thead><tbody>
+<tr id="c3-ex-13"><td><b>13　活动期间重复 ID</b><br><small>上游用例 <a class="cite" href="#ref-Z07" title="SGLang · scheduler control integration tests" aria-label="参考文献 Z07">[Z07]</a> · 条件纳入</small></td><td>A 开长流并确认活动，用同一 rid 提交短请求 B，保留两个连接和各自响应。</td><td>防止 B 注册时覆盖 A 的输出通路。</td><td>按重复 ID 合同拒绝冲突请求，合法的原请求完整结束。上游具体检查至少一个 400 及原因，这里加强原流检查。</td><td>两条都进入同一响应队列，或拒绝 B 时连带结束 A。</td></tr>
+<tr id="c3-ex-14"><td><b>14　同一批输入内重复 ID</b><br><small>上游用例 <a class="cite" href="#ref-Z07" title="SGLang · scheduler control integration tests" aria-label="参考文献 Z07">[Z07]</a> · 条件纳入</small></td><td>在同一个批量请求内为两个输入给同一 rid；随后发一个独立合法请求。</td><td>考察批内校验，避免只查“当前活跃表”而漏掉同批相互冲突。</td><td>按上游合同返回重复 ID 错误，后续真实生成成功。</td><td>两项覆盖成一项、部分执行无交代，或后续请求失败。</td></tr>
+<tr id="c3-ex-15"><td><b>15　正常完成后复用 ID</b><br><small>上游用例 <a class="cite" href="#ref-Z07" title="SGLang · scheduler control integration tests" aria-label="参考文献 Z07">[Z07]</a><a class="cite" href="#ref-Z08" title="SGLang · tokenizer manager request-ID lifecycle tests" aria-label="参考文献 Z08">[Z08]</a> · 条件纳入</small></td><td>A 以 length 结束并读完，再用同一 rid 发不同预算的 B。</td><td>验证正常终止会撤销旧登记，第二次调用获得新响应生命周期。</td><td>B 被受理，只交付自己的预算与终态。</td><td>误报重复 ID 或立刻返回 A 缓存的终态。</td></tr>
+<tr id="c3-ex-16"><td><b>16　取消完成后复用 ID</b><br><small>上游用例 <a class="cite" href="#ref-Z08" title="SGLang · tokenizer manager request-ID lifecycle tests" aria-label="参考文献 Z08">[Z08]</a> · 条件纳入</small></td><td>先让 A 活动，再取消并确认终态后才用同一 rid 发 B。对照上例的正常清理路径。</td><td>正常完成与 abort 可能经过不同的注销分支。</td><td>若该 API 承诺取消后可复用，B 能正常完成且没有继承 abort。</td><td>只有经取消的 ID 永久占用，或 B 启动即被旧取消状态打断。</td></tr>
+<tr id="c3-ex-17"><td><b>17　非法请求与合法邻居并存</b><br><small>上游用例 <a class="cite" href="#ref-Y03" title="vLLM v0.11.0. test_async_llm_processor_error." aria-label="参考文献 Y03">[Y03]</a> · 可先纳入</small></td><td>预先确认一种明确非法的输入。分别单发、并发发坏请求，保持一条合法流活动并在错误后再发短请求。</td><td>请求级校验异常是否经共享执行循环扩散。vLLM 原例用三个空 token 列表，随后验证合法请求交付 5 token；这里加在途邻居。</td><td>每个坏请求按协议被拒，合法流和后续探针正常。</td><td>后台循环退出、合法流一同失败，或一个坏请求永远等不到结论。</td></tr>
+<tr id="c3-ex-18"><td><b>18　批量提交在中途出错</b><br><small>上游用例 <a class="cite" href="#ref-Z08" title="SGLang · tokenizer manager request-ID lifecycle tests" aria-label="参考文献 Z08">[Z08]</a> · 条件纳入</small></td><td>让批量调用只向后端派发一部分子请求后取消或失败，记录已派发集合和未派发集合。</td><td>两组的清理职责不同：已派发者需要终止执行，未派发者只需注销本地登记。</td><td>各子项按批量 API 的合同收束；被撤销子项没有孤立等待，随后可正常使用资源。</td><td>已派发项继续占槽，未派发项被永久等待，或正常兄弟流被错误关闭。缺分项观测只能判整批行为。</td></tr>
+</tbody></table></div>
+<h4 id="c3-cache">共享 KV、分叉和独立分支</h4><p>共享前缀能减少重复计算，但共享范围一般止于公共前缀。请求的私有后缀、完成状态和输出接收方仍须独立。PagedAttention 说明了 KV 分块、共享和写时复制，在采用不同缓存实现的引擎上，同一用户侧合同仍可成立。验证内部引用计数或物理块复用时则必须取得相应的观测。<a class="cite" href="#ref-Z06" title="Kwon et al. Efficient Memory Management for Large Language Model Serving with PagedAttention." aria-label="参考文献 Z06">[Z06]</a></p>
+<div class="table-wrap"><table class="wide"><thead><tr><th style="width:17%">用例与证据</th><th style="width:24%">动作与命中条件</th><th style="width:20%">设计目标与失效机理</th><th style="width:18%">好的表现</th><th>坏的表现与证据边界</th></tr></thead><tbody>
+<tr id="c3-ex-19"><td><b>19　取消共享前缀的一个持有者</b><br><small>机理推导 · 条件纳入</small></td><td>两条长流使用同一长前缀、不同后缀；待二者活动后取消 A，继续读 B。用等长、不共享前缀的请求对照。</td><td>只撤销 A 的所有权时，B 仍需要公共 KV；比无共享双流多覆盖一个引用生命周期。</td><td>B 正常结束，再提交同前缀 C 可服务；如有可归属账本，公共块在 B 活动时仍有效。</td><td>只有共享组出现旁路 abort、失效或资源账本提前归零。无命中见证时只判请求隔离。</td></tr>
+<tr id="c3-ex-20"><td><b>20　活跃读者与空闲缓存逐出</b><br><small>机理推导 · 条件纳入</small></td><td>A 正在读取公共前缀，在服务公开支持时逐出可回收的空闲前缀；随后让 A 继续、让新请求重用或重算。</td><td>区分正在被引用的块和仅供后续命中的闲置块。</td><td>声明可并发逐出时 A 完整结束，新请求即使命中率下降也能完成。若操作应被拒绝，检查明确拒绝和 A 的结局。</td><td>逐出成功却导致活动流异常或阻塞。没有明确并发逐出合同的部署只作诊断。</td></tr>
+<tr id="c3-ex-21"><td><b>21　共享前缀在块边界处分叉</b><br><small>机理推导 · 诊断储备</small></td><td>取公开块长 b，在共同前缀覆盖 b−1、b、b+1 个 token 的位置让 A、B 分叉。用后端可控输入或结构化分配事件跟踪首个私有追加块。</td><td>检查最后一个部分填充的共享块何时必须分开写入，三个长度是同一边界例的取值。</td><td>公共部分可共享，私有追加不写坏兄弟分支。若只做 API 黑盒，须有能唯一鉴别串线的受控后缀。</td><td>写入一支改变另一支的受控标记或出现非法共有写块。单凭生成文本偶尔不同不足以判错。</td></tr>
+<tr id="c3-ex-22"><td><b>22　一个请求下的多个候选异步结束</b><br><small>机理推导 · 条件纳入</small></td><td>在支持 n>1 的接口打开两候选流，安排分支 0 先自然停止，分支 1 继续；保留按 choice index 分组的完整事件。</td><td>父请求的完成计数要等到所有承诺的子分支结束。</td><td>每个要求的 index 有自己的终态；先结束的一支不会提前关闭父流。</td><td>父流在第一支完成时结束，后一支被截断，或两支都写入同一 index。</td></tr>
+<tr id="c3-ex-23"><td><b>23　多候选与推测解码同时启用</b><br><small>缺陷派生 <a class="cite" href="#ref-Z16" title="vLLM issue #6137 · 并行候选与推测解码组合触发 shape mismatch" aria-label="参考文献 Z16">[Z16]</a> · 条件纳入</small></td><td>在部署支持的情况下分别运行单候选、普通多候选，再运行带推测解码的多候选并发起后续正常请求。</td><td>让每请求的子序列数与验证/采样路径相遇。历史报告给出了 n>1 时张量形状不符的反例。</td><td>公开支持时各候选完整交付；声明不支持时检验请求级拒绝，服务继续可用。</td><td>内部形状异常使整个引擎不可用，或宣称支持却漏交一个候选。</td></tr>
+<tr id="c3-ex-24"><td><b>24　一个候选等待任务失败</b><br><small>上游用例 <a class="cite" href="#ref-Z08" title="SGLang · tokenizer manager request-ID lifecycle tests" aria-label="参考文献 Z08">[Z08]</a> · 诊断储备</small></td><td>在多候选调用已建立多个等待任务后，让其中一支失败或取消，继续观察兄弟等待任务与下一请求。</td><td>异常路径可能只关闭第一个生成器，留下永远等待的兄弟任务。此处故障注入用于校准组件判据。</td><td>依照该接口整组终止或逐项报告，所有已创建等待任务有界收束。</td><td>外层已报错，兄弟任务仍悬挂。缺少受控失败入口与任务级见证时只判外部完成期限。</td></tr>
+</tbody></table></div>
+<h4 id="c3-streaming">流式交付、停止串与增量解析</h4><p>流式服务要把 token 序列变成一系列不可撤回的客户端事件。每个 token 解码后可含多个字符，停止串也可能跨 token。最终字符串、一次 HTTP 200、最后一个 finish reason，任何一个都无法重建所有已发送的内容。下面的字符串测试使用已知 token 轨迹或可控输出夹具，模型没有产生目标片段时不计作命中。<a class="cite" href="#ref-Z14" title="vLLM issue #3574 · 流已发出 stop 串的部分前缀" aria-label="参考文献 Z14">[Z14]</a><a class="cite" href="#ref-Z15" title="vLLM issue #3572 · stop 命中在一个 token 的解码文本内部" aria-label="参考文献 Z15">[Z15]</a></p>
+<div class="table-wrap"><table class="wide"><thead><tr><th style="width:17%">用例与证据</th><th style="width:24%">动作与命中条件</th><th style="width:20%">设计目标与失效机理</th><th style="width:18%">好的表现</th><th>坏的表现与证据边界</th></tr></thead><tbody>
+<tr id="c3-ex-25"><td><b>25　停止串跨多个输出片段</b><br><small>缺陷派生 <a class="cite" href="#ref-Z14" title="vLLM issue #3574 · 流已发出 stop 串的部分前缀" aria-label="参考文献 Z14">[Z14]</a> · 可先纳入</small></td><td>重放可解码为 DEF、G、HI、J 的连续片段，配置隐藏停止串 DEFGHIJ。逐个保存客户端收到的增量。</td><td>检查尚可能构成 stop 的尾部是否暂存；提前发出的字符无法在后续事件中收回。</td><td>命中 stop 时不交付其任何部分，只交付匹配前的安全文本，终态符合合同。</td><td>最终文本看似正确，但较早事件已经送出 DEF 或 DEFGHI。</td></tr>
+<tr id="c3-ex-26"><td><b>26　停止串终点落在单个 token 内</b><br><small>缺陷派生 <a class="cite" href="#ref-Z15" title="vLLM issue #3572 · stop 命中在一个 token 的解码文本内部" aria-label="参考文献 Z15">[Z15]</a> · 可先纳入</small></td><td>让下一 token 解码为 DEF，停止串为 DE，并已声明命中内容不返回。</td><td>只在新增 token 的最后一个字符做 endswith 会漏掉内部匹配。</td><td>在 DE 处终止，客户端没有收到 D、E 或后面的 F。</td><td>服务继续生成字母表，或已知匹配后的字符仍出现在流里。</td></tr>
+<tr id="c3-ex-27"><td><b>27　停止串前缀最后失配</b><br><small>机理推导 <a class="cite" href="#ref-Z14" title="vLLM issue #3574 · 流已发出 stop 串的部分前缀" aria-label="参考文献 Z14">[Z14]</a> · 可先纳入</small></td><td>沿用跨段输入，只把末尾 J 换成 X；设置普通长度终止。</td><td>检查实现能否在候选停止串失配后释放此前暂存的正常正文。</td><td>DEFGHIX 按原顺序完整出现且只出现一次。</td><td>为防止泄露而吞掉合法前缀，或在重新发送缓冲区时重复正文。</td></tr>
+<tr id="c3-ex-28"><td><b>28　长度到限时排空未匹配缓冲</b><br><small>机理推导 <a class="cite" href="#ref-Z14" title="vLLM issue #3574 · 流已发出 stop 串的部分前缀" aria-label="参考文献 Z14">[Z14]</a> · 可先纳入</small></td><td>输出停在 DEFGHI，停止串仍是 DEFGHIJ，因 max_tokens 到限结束。</td><td>此时再也不会有 J，长度终止路径需要排空仍属正常正文的缓冲区。</td><td>完整交付 DEFGHI，终态为长度上限；不会无限等一个 token。</td><td>最后几个字符不见、误报 stop，或没有终态。</td></tr>
+<tr id="c3-ex-29"><td><b>29　流式 usage 的事件归属</b><br><small>缺陷派生 <a class="cite" href="#ref-Z18" title="vLLM issue #7262 · 流式 usage 所在事件与客户端约定不一致" aria-label="参考文献 Z18">[Z18]</a> · 条件纳入</small></td><td>为同一公开接口按契约开关 include_usage；采集每个事件的 choices、usage、结束标志。固定是否启用连续统计扩展。</td><td>内容增量、每候选终态与全请求统计可能分开发送，解析器易重复累计或过早关闭。</td><td>只在该协议允许的位置出现统计，用户能还原一次最终总数。</td><td>只承诺末尾统计的模式却每片段都给累计值，或客户端按合法事件序列得不到最终统计。</td></tr>
+<tr id="c3-ex-30"><td><b>30　工具参数跨片段重组</b><br><small>缺陷派生 <a class="cite" href="#ref-Z19" title="vLLM issue #10395 · Hermes 工具调用参数串在流式分段时出错" aria-label="参考文献 Z19">[Z19]</a> · 条件纳入</small></td><td>在工具调用解析器声称支持的输入上，重放一段有效且含引号的已知参数，给出不同 token 分段，按调用索引拼接 arguments。</td><td>解析器必须区分新增长度与已累计正文。原报告可见同一段 arguments 被再次拼入。</td><td>每个调用可重组为与固定输入等价的一个 JSON 值，结束原因与工具调用合同一致。</td><td>重复键值片段或缺失转义导致 JSON 无法解析。任由模型自由输出的非法 JSON 不用于归因。</td></tr>
+</tbody></table></div>
+<h4 id="c3-api">模型接口、会话上下文与输入边界</h4><p>这些用例以部署声明支持的能力为前提。一个合法的多轮或多模态请求可以只占少量并发，却经过会话历史、媒体预处理与普通文本请求不同的代码路径。验收可以关注合法受理、可恢复的拒绝、归属和后续服务，通常无需评价模型答案。</p>
+<div class="table-wrap"><table class="wide"><thead><tr><th style="width:17%">用例与证据</th><th style="width:24%">动作与命中条件</th><th style="width:20%">设计目标与失效机理</th><th style="width:18%">好的表现</th><th>坏的表现与证据边界</th></tr></thead><tbody>
+<tr id="c3-ex-31"><td><b>31　上下文预算恰达上限再越界</b><br><small>机理推导 · 可先纳入</small></td><td>按服务公开的分词与模板计数，构造恰达允许上限的合法请求，再多 1 个 token。记录是否配置截断，之后提交同一合法探针。</td><td>区分请求级长度校验、允许的截断和进入执行后才发生的越界。</td><td>边界内可服务；越界按公开合同拒绝或明确截断，后续短请求可用。</td><td>合法边界被拒，或越界请求挂住整个服务。长度按字符猜测的样本不能判边界。</td></tr>
+<tr id="c3-ex-32"><td><b>32　不存在的会话父请求</b><br><small>上游用例 <a class="cite" href="#ref-Z12" title="SGLang · session control tests" aria-label="参考文献 Z12">[Z12]</a> · 条件纳入</small></td><td>建立有效会话，用不存在的父 rid 发续写，然后从真实父节点发同类型请求。</td><td>校验历史分支选择，防止错误降级为“默认从最近一次请求继续”。</td><td>无效父请求按合同 abort/拒绝，有效父请求能继续。</td><td>无效父被悄悄接受并推进历史，或使整个会话失效。</td></tr>
+<tr id="c3-ex-33"><td><b>33　关闭会话后迟到的续写</b><br><small>上游用例 <a class="cite" href="#ref-Z12" title="SGLang · session control tests" aria-label="参考文献 Z12">[Z12]</a> · 条件纳入</small></td><td>维持两个会话，关闭其一后发一条迟到的续写，同时验证另一个会话。</td><td>会话句柄撤销和其他会话的对象生命周期独立。</td><td>旧会话明确失效，另一个会话保持可用。</td><td>旧句柄指向新会话，或一次关闭清空了其他会话。</td></tr>
+<tr id="c3-ex-34"><td><b>34　同一历史节点分出两支</b><br><small>上游用例 <a class="cite" href="#ref-Z12" title="SGLang · session control tests" aria-label="参考文献 Z12">[Z12]</a> · 条件纳入</small></td><td>在支持分支的会话上从同一父节点续出两个不同分支，再分别按各自返回的 rid 继续。</td><td>公共历史可共享，后续父子映射必须私有；观察父标识或与可控参考会话比对。</td><td>两支的父子链符合提交顺序，任一支推进都不会覆盖另一支。</td><td>引用某支却落到另一支。只有自然语言答案差异且没有可区分见证时保留为诊断。</td></tr>
+<tr id="c3-ex-35"><td><b>35　并发图像请求使邻居失效</b><br><small>缺陷派生 <a class="cite" href="#ref-Z17" title="vLLM issue #5885 · 多路图像请求导致后续服务受阻的历史观察" aria-label="参考文献 Z17">[Z17]</a> · 条件纳入</small></td><td>对支持视觉输入的同一模型先串行提交两张各自已验证的图片，再并发提交并发送文本探针。</td><td>把“单个输入无效”与“并发时媒体张量或请求映射处理错误”区分开。原报告中串行是规避方式。</td><td>两条合法请求各有完整响应，后继探针成功。</td><td>只有并发组触发内部异常，后继合法请求也被拒；不靠图像描述质量判分。</td></tr>
+<tr id="c3-ex-36"><td><b>36　单条媒体输入缺失与合法请求并存</b><br><small>机理推导 · 条件纳入</small></td><td>在要求占位符与附件匹配的接口提交一个缺少附件的请求，同时发送已知合法的媒体请求；失败后重放合法请求。</td><td>媒体校验发生在进入模型之前，解析器异常应局限于坏请求。</td><td>不匹配的输入按规格拒绝；另一路与后续请求正常。</td><td>单条坏输入使整批失败、服务重启或把另一条图像配给错误请求；跨请求配对需结构化见证。</td></tr>
+</tbody></table></div>
+<h4 id="c3-stop-proof">一个可以逐字符核验的实验</h4>
+<p>用 vLLM v0.11.0 的 Python 源码在本地运行 <code>BaseIncrementalDetokenizer.update</code>、<code>get_next_output_text</code> 和 <code>check_stop_strings</code>，固定 <code>min_tokens=0</code> 且不返回停止串。夹具只替换 token 到文本片段的解码，并在预定末步标注 finished。表中每个空字符串都是该步方法真正返回的空正文。测量边界止于输出缓冲层，HTTP 仍可能自行合并事件。<a class="cite" href="#ref-Z21" title="vLLM v0.11.0 · incremental detokenizer and stop-string matching." aria-label="参考文献 Z21">[Z21]</a></p>
+<div class="table-wrap"><table><thead><tr><th>候选用例</th><th>逐步输入片段</th><th>停止串</th><th>每步实际取出的文本增量</th></tr></thead><tbody><tr><td>25 跨片段命中</td><td><code>[&quot;DEF&quot;, &quot;G&quot;, &quot;HI&quot;, &quot;J&quot;]</code></td><td><code>&quot;DEFGHIJ&quot;</code></td><td><code>[&quot;&quot;, &quot;&quot;, &quot;&quot;, &quot;&quot;]</code></td></tr><tr><td>26 在 token 内命中</td><td><code>[&quot;DEF&quot;]</code></td><td><code>&quot;DE&quot;</code></td><td><code>[&quot;&quot;]</code></td></tr><tr><td>27 最后一个字符失配</td><td><code>[&quot;DEF&quot;, &quot;G&quot;, &quot;HI&quot;, &quot;X&quot;]</code></td><td><code>&quot;DEFGHIJ&quot;</code></td><td><code>[&quot;&quot;, &quot;&quot;, &quot;&quot;, &quot;DEFGHIX&quot;]</code></td></tr><tr><td>28 尚待匹配即到长度上限</td><td><code>[&quot;DEF&quot;, &quot;G&quot;, &quot;HI&quot;]</code></td><td><code>&quot;DEFGHIJ&quot;</code></td><td><code>[&quot;&quot;, &quot;&quot;, &quot;DEFGHI&quot;]</code></td></tr></tbody></table></div>
+<p>25 和 27 直到倒数第二步有完全一样的输入，最后才知道要隐藏整串还是完整交付。28 则走长度终止的排空路径。若只测 25，“一直缓冲，什么也不发”的错误实现也会通过。将这几个用例放在一起，有明确的互补检错价值。</p>
+<h4 id="c3-selection">哪些用例值得进主集</h4>
+<p><strong>优先落在四种可以清楚区分的失效上。</strong>03 用批次成员自然退出检验幸存流映射，07 用有意取消检验误伤，17 用坏输入检验整引擎是否被拖垮，25 与 26 用不可撤回的增量检查两种停止边界。03 和 07 的症状可以相同，但一个只需要自然完成，另一个必须经过取消通路，保留两个才有定位价值。配好可控 stop 轨迹后，再用 27 和 28 防止实现通过一味吞掉后缀而获得好成绩。</p>
+<p><strong>现有 Harness 能看见什么。</strong>双流终态可以复用 <code>stream.start</code>、<code>stream.await_tokens</code>、<code>stream.abort</code> 与 <code>stream.collect</code>。单次非流式协议输入可以走 <code>harness.net.http_request</code>。当前流操作返回聚合后的终态、计数和 ID 一致性，单凭这些汇总量无法判断终态前是否曾向客户端发出停止串前缀；25–30 需要逐事件保存客户端实际收到的增量、顺序和终态。请求 ID 正确也不能排除正文被写进错误的流；要证明这种更深的串线，须用可区分的受控输出或请求关联证据。输入 prompt 不同，本身不足以证明输出归属。</p>
+<p>若部署公开了按请求归属的阶段或资源状态，下一批可进入 06、09、10、19。它们分别打到排队、跨分块取消、P/D 交接与共享前缀引用。每新增一个场景，至少应给出一对能将它与较简单用例区分开的结果。例如错误实现只在请求移出分块槽后才遗失取消，07 会通过，09 才失败。长期重复、逐级升压以及杀成员可沿用相同种子，但相应结论分别属于 C4、C2、C1。</p>
+</article>
+
+</section>
+
+<section id="opportunities"><div class="eyebrow">09 / 风向与选题的推导</div><h2>每个方向都需要“现有证据—尚未回答的问题—可验证增量”</h2>
+<p>以下“风向”只指对本项目有实际影响的公开技术变化。它不是行业投资规模预测，也不把一条开放提案当成既成事实。优先级依据现有证据、可复用程度、与我们目标的贴合度以及能否证明独立增量，而非论文年份新旧。</p>
+
+<article id="opportunity-1"><h3>优先方向一：A × E，请求生命周期到长期资源健康的闭环</h3>
+<p><strong>证据起点。</strong><a href="#track-a">A</a> 已说明取消跨越多个组件；Dynamo 文档明确“收到取消”和“引擎停止”不同，已有测试与 SGLang 缺陷给出具体触发路径。<a href="#track-e">E</a> 又说明长时间运行已有统计观测，却不自动定位资源残留的对象与服务后果。两组证据可以连成同一失效链，而不是各自独立一章。<a class="cite" href="#ref-R33" title="NVIDIA Dynamo v1.6.1. Request Cancellation Architecture." aria-label="参考文献 R33">[R33]</a><a class="cite" href="#ref-C02" title="Dynamo SGLang cancellation tests" aria-label="参考文献 C02">[C02]</a><a class="cite" href="#ref-E03" title="SGLang CPU KV leak issue 18701" aria-label="参考文献 E03">[E03]</a><a class="cite" href="#ref-R19" title="Cotroneo &amp; Cukic (2026). Characterizing Software Aging in GPU-Based LLM Serving Systems. arXiv:2606.11916v1." aria-label="参考文献 R19">[R19]</a></p>
+<p><strong>值得回答的问题。</strong>在排队、prefill、KV 交接、decode、offload 等不同状态中终止请求，是否都能最终归还其资源？同一种操作反复执行后，资源账本和后续服务能力是否仍保持？这里研究的是有操作语义的长期退化，不是换个工具画 RSS 曲线。</p>
+<p><strong>怎样接上。</strong>复用已有取消客户端和阶段触发，补跨层终态与资源账本检查，并比较短时单次、重复循环、真实长跑三种证据。只有在已知缺陷/修复对、受控残留或独立部署中证明检出能力和低误报，才能声称这条链比已有取消测试或单纯 profiling 更有效。若现有套件已提供相同判据且能检出相同问题，应直接复用，不另造贡献。</p>
+</article>
+
+<article id="opportunity-2"><h3>优先方向二：B × C，保护机制的稳定性与恢复后的服务损失</h3>
+<p><strong>证据起点。</strong><a href="#track-b">B</a> 的传统过载研究已评价收敛和有效服务；Dynamo、Ray Serve、vLLM 提供实际准入与队列机制。与此同时，<a href="#recovery">C 的恢复研究</a>会移走故障流量、重算上下文或缩减拓扑。这些动作可能在“恢复”时制造新压力。已有机制越多，越有必要观察它们共同作用的服务结果。<a class="cite" href="#ref-R14" title="Cho 等 (2020). Overload Control for µs-scale RPCs with Breakwater. OSDI, 299–314." aria-label="参考文献 R14">[R14]</a><a class="cite" href="#ref-R22" title="NVIDIA Dynamo. Admission Control Architecture（dev 文档）." aria-label="参考文献 R22">[R22]</a><a class="cite" href="#ref-R28" title="Ray Serve. Best practices in production：Load shedding." aria-label="参考文献 R28">[R28]</a><a class="cite" href="#ref-I05" title="vLLM expert parallel fault tolerance" aria-label="参考文献 I05">[I05]</a></p>
+<p><strong>值得回答的问题。</strong>同一实现面对突然增加的需求、突然减少的容量、以及迁移产生的额外工作时，能否稳定保护剩余服务？压力解除后，是吞吐立即回来，还是队列、取消滞后和资源残留继续拖累系统？单次最高吞吐或一条恢复后成功请求无法回答。</p>
+<p><strong>怎样接上。</strong>复用负载器和现有资源扰动，以同一 workload 的健康曲线为参照，测升压、稳定过载、故障转移和撤压。把关闭/开启保护机制作为对照，同时报告拒绝代价和容量损失。该方向与现有第②类很贴近；研究增量要通过“短测认为相近、完整过程却出现实质差别”的证据建立，而非发明一个新的 goodput 名称。</p>
+</article>
+
+<article id="opportunity-3"><h3>重点方向三：C，不同恢复承诺的公共比较协议</h3>
+<p><strong>证据起点。</strong>Dynamo 的 token 状态迁移、GhostServe 的 KV 保护、GMS 的快速容量恢复、vLLM 的 EP 缩容处理的是不同对象。第六节的对照已经解释了为什么同一个“恢复时间”可能测的是不同事情。Dynamo 的多 choice、guided decoding 与长度边界又表明，能力是有适用域的。<a class="cite" href="#ref-R24" title="NVIDIA Dynamo v1.6.1. Request Migration：启用与已知限制." aria-label="参考文献 R24">[R24]</a><a class="cite" href="#ref-P10" title="GhostServe MLSys 2026 proceedings" aria-label="参考文献 P10">[P10]</a><a class="cite" href="#ref-P09" title="Dynamo fast recovery preprint" aria-label="参考文献 P09">[P09]</a><a class="cite" href="#ref-I05" title="vLLM expert parallel fault tolerance" aria-label="参考文献 I05">[I05]</a></p>
+<p><strong>值得回答的问题。</strong>在相同故障域、请求集合与资源预算下，哪些恢复方案保住原请求，哪些只恢复新请求服务，哪些只是减少冷启动时间？付出多少冗余与正常开销，才换来多少故障窗口服务量？这些问题是机制研究之后自然出现的比较需求。</p>
+<p><strong>怎样接上。</strong>先挑一个可实际复现的合同，例如独立副本退出后的隔离与服务恢复，再逐步加入在途续传或 EP 重配置。把支持矩阵、故障生效、外部服务曲线和保护开销作为统一输出。该方向对应第①类，但依赖多实例或多 GPU 条件；若只有单卡短时暂停实验，就不应先承诺覆盖论文中的恢复能力。</p>
+</article>
+
+<article id="opportunity-4"><h3>重点方向四：D，推理部署从静态运行进入持续变更</h3>
+<p><strong>证据起点。</strong>llm-d 已为 P/D 发布设计版本配对与排空；Dynamo 也明确退出过程中的多级超时、取消和迁移；云原生研究早已证明控制器状态转换可能出现深层错误。由此可见，可靠性评测对象正在延伸到管理操作与数据面状态的协作。<a class="cite" href="#ref-R29" title="llm-d v1.0. Safe Rollouts of Disaggregated Deployments with DisaggregatedSet." aria-label="参考文献 R29">[R29]</a><a class="cite" href="#ref-R25" title="NVIDIA Dynamo v1.6.1. Graceful Shutdown." aria-label="参考文献 R25">[R25]</a><a class="cite" href="#ref-R17" title="Sun 等 (2022). Automatic Reliability Testing For Cluster Management Controllers (Sieve). OSDI, 143–159." aria-label="参考文献 R17">[R17]</a></p>
+<p><strong>值得回答的问题。</strong>正常发布、缩容与恢复是否安全？旧请求拥有的 KV 是否在新的执行方接管前被清除？新实例宣告 ready 时，模型、通信和路由是否真的可用？这条线并不要求新增恢复算法，却需要理解推理状态与控制操作之间的先后约束。</p>
+<p><strong>怎样接上。</strong>先使用官方支持的操作与部署，验证“旧请求继续、新请求路由、依赖状态交接、资源清理”四个方面。健康服务上的管理交互归 C3，故障触发的拓扑修复归 C1。运行变更 D 可同时标记两者。当前已有健康缩容拒绝用例，正常滚动发布和跨版本交接仍需单独验证。若当前环境没有 P/D 或可发布的多副本服务，则先完成合同设计，实际优先级放在前两项之后。</p>
+</article>
+
+<div class="table-wrap"><table class="wide"><thead><tr><th style="width:23%">可观测的技术变化</th><th style="width:29%">对我们意味着什么</th><th>不能省略的增量证明</th></tr></thead><tbody>
+<tr><td>A / E：跨层取消与长期状态成为直接研究对象</td><td>将单请求终态接到资源和容量，形成可定位的长稳评价。</td><td>区别正常缓存与残留；用已知反例证明检出与误报边界。</td></tr>
+<tr><td>B：准入、背压和 SLO 调度已进入产品</td><td>可以比较真实保护策略，重点测失稳与撤压。</td><td>与现有性能/过载评测相比，新增全过程确实改变判断。</td></tr>
+<tr><td>C：恢复机制按状态与故障域分化</td><td>需求从“能否恢复”转向“保护什么、成本多少”。</td><td>同合同、同资源与等价故障；至少跨实现或配置形成可重复差异。</td></tr>
+<tr><td>D：P/D 发布与硬件恢复需要跨层协调</td><td>正常运行操作也需测试；管理与数据面形成新连接点。</td><td>实际操作生效、过渡顺序正确、服务影响可观测；提案不能代替实验。</td></tr>
+</tbody></table></div>
+<p><strong>“空缺”应怎样表述。</strong>当前证据支持的是若干尚需打通的评价联系：取消到资源健康、过载到恢复、恢复机制到统一合同、部署操作到在途状态。它不支持宣称五条研究线无人涉足。每个候选选题都需要用最接近的现有测试和论文做对照，证明新增的覆盖、判定能力或比较结论；否则它只是工程整合。</p>
+</section>
+
+<section id="conclusion"><div class="eyebrow">10 / 研究定位与成立条件</div><h2>价值来自对重要差异作出可信判断，而不是给已有测试重新命名</h2>
+<p>从传统软件到云原生，可靠性研究已经提供了清晰的方法：定义服务目标，分析失效传播，安排保护机制，用实验或模型验证。过载、并发、异常处理、长时间退化都属于其中，不能将可靠性缩成“注入硬件故障后是否还活着”。这回答了研究范围为什么比恢复论文更宽。</p>
+<p>推理服务继承了这些问题，又让一次请求跨越长期持有的 KV、连续 batching、并行通信和动态部署。这解释了为什么通用压力与混沌工具可以复用，但不能独立完成推理可靠性评价：它们缺少请求状态、跨阶段交接和恢复承诺的语义。A–E 分析提供了这些语义应放在哪里的依据。</p>
+<p>工业框架已证明相关机制与局部测试可以落地；恢复论文证明了状态保护与容量恢复的不同设计取舍；老化实证证明了长时间观测可以发现短测不显露的内部变化。它们共同为 benchmark 提供了研究对象、对照机制与测量方法，<strong>同时也排除了“首次引入故障注入、取消或长稳”的宽泛创新主张。</strong></p>
+<div class="decision"><p><strong>建议的研究定位：</strong>面向声明了版本、部署边界和能力的推理服务，建立覆盖请求状态、过载、故障恢复、运行变更与长期健康的评价协议；在可比较的合同与资源条件下，验证服务保护是否成立、损失多少、代价多少。</p><p><strong>优先验证的贡献：</strong>请求状态终止与资源/服务恢复之间的判定闭环，以及过载与故障恢复全过程的独立比较。先证明这些评价能发现或区分已有短测不能解释的重要行为，再扩大范围。</p></div>
+<p>要让这个定位成为研究成果，至少需要三种结果中的一种：可复现的新失效类或跨版本回归；经过缺陷/修复与反例校准的更强判定方法；在公平条件下揭示已有机制此前未被明确比较的取舍。实现一个方便的 harness 是必要工程，但不能单凭工具可运行就声称上述贡献成立。</p>
+<p>用这套口径衡量当前套件，C1 与 C3 已有可复算的进程、路由和请求终态判据，C2 与 C4 仍缺专门用例。实际统计输出是用例执行通过比例。要比较不同引擎对用户的保护效果，最直接的下一步是将同一批请求在故障或压力前后的达标结果、未服务需求和恢复用时一并保存，再用受控反例校准这些判据。<a href="#implementation">用例对照</a> · <a href="#metrics">指标口径</a></p>
+</section>
+
+<section id="method"><div class="eyebrow">附录 / 调查范围与证据边界</div><h2>哪些判断是已有事实，哪些仍待我们验证</h2>
+<p>本报告是面向选题与 benchmark 定位的叙述性调研，采用基础文献、综述向代表性研究扩展，再核对官方机制文档与公开测试源码的方式。检索主题包括 dependability taxonomy、software reliability engineering、fault injection benchmarking、overload control、cloud fault tolerance、microservice resilience、software aging，以及 LLM serving 的对应问题。没有进行全数据库去重、双人筛选或 PRISMA 流程，因此不作穷尽性声明。</p>
+<p>正文引用 <span class="source-count">115</span> 项文献、官方文档及源码资料。传统综述负责提供概念与研究脉络，会议论文和直接实证负责说明机制与结果，项目文档负责说明接口和适用范围，公开测试负责说明实际断言。文中的成熟度是基于这些材料的分析判断，不是行业认证等级；公开 issue 仅证明报告过该问题，不能单独证明今天的版本仍有缺陷。</p>
+<div class="table-wrap"><table class="wide"><thead><tr><th style="width:23%">证据类型</th><th style="width:37%">本报告允许推出的结论</th><th>仍不允许推出的结论</th></tr></thead><tbody>
+<tr><td>原理与综述</td><td>术语、方法谱系与已存在的研究空间。</td><td>某产品当前一定支持某能力，或某选题从未被研究。</td></tr>
+<tr><td>论文与作者实验</td><td>论文设定下的机制与观测结果；注明正式论文或预印本。</td><td>我们已经复现，或结果适用于所有硬件、模型和故障。</td></tr>
+<tr><td>官方文档与操作指南</td><td>项目声明的行为、使用条件、已知限制与成熟度标记。</td><td>任意部署都会达到声明效果；dev 与提案已等同正式可用能力。</td></tr>
+<tr><td>源码与项目内测试</td><td>存在具体实现/断言，并可判断其覆盖的路径。</td><td>全部测试在当前环境运行通过，或文档矩阵已全部完成。</td></tr>
+<tr><td>本报告的研究建议</td><td>由已知证据推导的可检验问题与潜在增量。</td><td>这些增量已经证明，或已建立跨系统可靠性排名。</td></tr>
+</tbody></table></div>
+<p>Dynamo 等动态机制资料按 2026-11-06 的文档与固定测试源码描述。Shadow Engine、Admission Control、llm-d rollout 与 IRO 的版本、开发阶段或提案身份见相应章节。Chaos Toolkit、Jepsen、Chaos Mesh 部分依据 2026-11-12 的工具资料。2026-11-16 的项目对照取自当前工作区的需求文档、六份打包用例与评分代码，包含当日工作树中的改动。取消反例在本地可控 HTTP 服务上执行，未运行真实 GPU 引擎。报告中的项目源码链接以工作区相对路径定位；用例、字段和夹具输出已在正文列出。行业部署、真实 GPU 故障与长稳表现沿用引文的证据边界。</p>
+<details><summary>文献访问和本地材料说明</summary><p>部分出版商或机构站点对自动抓取有限制。R05/R06 分别通过作者说明、公开作者稿/教程及题录核查，未冒充对出版商全文逐节审读；R08 的结论限于出版商摘要。其他仅使用摘要的资料也在来源索引中注明。下载成功与否只影响本地快照，不代表论文是否已经复现。</p><p>正文不展示提交散列、下载哈希和原始网页路径；这些仅留在机器可读来源记录中，供后续审计使用。参考文献列出标题、链接和阅读范围；论述与结论已在正文展开，读者不需要点开链接才能理解推理过程。</p></details>
+</section>
+
+<section id="references"><div class="eyebrow">参考文献与项目资料</div><h2>按证据角色组织的来源</h2><p class="small">编号用于从正文回到出处；同一项目的概念、机制、操作指南和测试源码是不同证据。点击正文编号可跳到对应条目，条目标题链接到原始来源。</p><h3 class="ref-group">基础、综述与评价方法</h3>
+<div class="ref" id="ref-R01"><span class="id">R01</span><a href="https://www.landwehr.org/2004-aviz-laprie-randell.pdf" target="_blank" rel="noopener">Avizienis, Laprie, Randell &amp; Landwehr (2004). Basic Concepts and Taxonomy of Dependable and Secure Computing. IEEE TDSC 1(1), 11–33.</a><small>作者公开全文；概念与分类，不是当代技术成熟度调查。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R02"><span class="id">R02</span><a href="https://www.cse.cuhk.edu.hk/~lyu/paper_pdf/lyu-Reliability07.pdf" target="_blank" rel="noopener">Lyu (2007). Software Reliability Engineering: A Roadmap. FOSE, 153–170.</a><small>作者公开全文；软件可靠性工程路线综述。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R03"><span class="id">R03</span><a href="https://link.springer.com/article/10.1016/j.jksuci.2018.09.021" target="_blank" rel="noopener">Kumari &amp; Kaur (2021；2018 在线发表). A survey of fault tolerance in cloud computing. JKSUCIS 33, 1159–1176.</a><small>开放全文；云故障、拓扑和容错机制分类。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R04"><span class="id">R04</span><a href="https://arxiv.org/abs/1609.09224v6" target="_blank" rel="noopener">Qu, Calheiros &amp; Buyya (2017 修订稿). Auto-scaling Web Applications in Clouds: A Taxonomy and Survey.</a><small>作者摘要与分类范围核查；弹性与 QoS。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R05"><span class="id">R05</span><a href="https://doi.org/10.1145/2539117" target="_blank" rel="noopener">Cotroneo, Natella, Pietrantuono &amp; Russo (2014). A Survey of Software Aging and Rejuvenation Studies. ACM JETC 10(1), Article 8.</a><small>题录、作者说明及公开作者稿核查；出版商直链抓取受限。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R06"><span class="id">R06</span><a href="https://doi.org/10.1145/2841425" target="_blank" rel="noopener">Natella, Cotroneo &amp; Madeira (2016). Assessing Dependability with Software Fault Injection: A Survey. ACM Computing Surveys 48(3), Article 44.</a><small>题录、作者研究说明及 ISSRE 作者教程核查；未以出版商全文作逐节分析。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R07"><span class="id">R07</span><a href="https://github.com/GIST-NJU/SLR-of-FIT-Replication-Package" target="_blank" rel="noopener">Yu, Wu, Niu &amp; Nie (2025). A Systematic Literature Review on Fault Injection Testing of Microservice Systems. IEEE TSC 18(6), 4364–4385：作者复现包.</a><small>出版商摘要与作者复现包 README；未逐篇复核其纳入文献。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R08"><span class="id">R08</span><a href="https://www.sciencedirect.com/science/article/pii/S092054892500145X" target="_blank" rel="noopener">Esen, Akbulut &amp; Catal (2025). Chaos experiments in microservice architectures: A systematic literature review. Computer Standards &amp; Interfaces, 104116.</a><small>出版商摘要：31 篇研究、38 项工具；不用摘要推断所有工具质量。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R09"><span class="id">R09</span><a href="https://webhost.laas.fr/TSF/DBench/Final/DBench-ch1.pdf" target="_blank" rel="noopener">DBench（2000 年代）. Dependability Benchmarking Concepts, Chapter 1：项目总结报告.</a><small>项目原始 PDF；workload、faultload、测量与验证属性。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R31"><span class="id">R31</span><a href="https://www.researchgate.net/publication/238687970_On_evaluating_the_performability_of_degradable_computer_systems" target="_blank" rel="noopener">Meyer (1980). On Evaluating the Performability of Degradable Computing Systems. IEEE TC 29(8), 720–731：作者上传全文.</a><small>作者原论文；性能与可靠性联合评价的历史源头。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-X01"><span class="id">X01</span><a href="https://www.iso.org/standard/78176.html" target="_blank" rel="noopener">ISO/IEC 25010:2023. Systems and software Quality Requirements and Evaluation (SQuaRE) — Product quality model.</a><small>产品质量模型与 §3.5 的可靠性及四项子特性，链接为 ISO 正式题录。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-X02"><span class="id">X02</span><a href="https://www.itl.nist.gov/div898/handbook/apr/section1/apr122.htm" target="_blank" rel="noopener">NIST/SEMATECH e-Handbook of Statistical Methods, §8.1.2.2. Reliability or survival function.</a><small>可靠度与首次失效时间的关系，应用前需指定受试对象和运行条件。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-X03"><span class="id">X03</span><a href="https://www.itl.nist.gov/div898/handbook/apr/section1/apr131.htm" target="_blank" rel="noopener">NIST/SEMATECH e-Handbook of Statistical Methods, §8.1.3.1. Censoring.</a><small>固定时间终止试验时仍未失效的样本与右删失。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-X04"><span class="id">X04</span><a href="https://homepages.laas.fr/arlat/documents/91260/91260.pdf" target="_blank" rel="noopener">Fault injection and dependability evaluation of fault-tolerant systems. IEEE Transactions on Computers (1993).</a><small>Arlat 等的作者公开全文，说明使用注入序列评价容错处理覆盖的条件；表中的引擎试验分母为本文的操作化定义。访问：2026-11-16。</small></div>
+<h3 class="ref-group">传统服务与云原生方法</h3>
+<div class="ref" id="ref-H01"><span class="id">H01</span><a href="https://users.ece.cmu.edu/~koopman/ballista/ftcs98/index.html" target="_blank" rel="noopener">Ballista FTCS 1998</a><small>官方资料或原始研究；使用角色见正文。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-H03"><span class="id">H03</span><a href="https://principlesofchaos.org/" target="_blank" rel="noopener">Principles of Chaos Engineering</a><small>官方资料或原始研究；使用角色见正文。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-H04"><span class="id">H04</span><a href="https://github.com/jepsen-io/jepsen" target="_blank" rel="noopener">Jepsen analysis method</a><small>官方资料或原始研究；使用角色见正文。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R10"><span class="id">R10</span><a href="https://sre.google/sre-book/handling-overload/" target="_blank" rel="noopener">Google SRE (2016), Chapter 21. Handling Overload.</a><small>官方工程书；过载、容量和按客户限制。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R11"><span class="id">R11</span><a href="https://sre.google/sre-book/addressing-cascading-failures/" target="_blank" rel="noopener">Google SRE (2016), Chapter 22. Addressing Cascading Failures.</a><small>官方工程书；资源耗尽、正反馈与恢复。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R12"><span class="id">R12</span><a href="https://sre.google/workbook/implementing-slos/" target="_blank" rel="noopener">Google SRE Workbook (2018), Chapter 2. Implementing SLOs.</a><small>官方工程书；用户目标、SLI、SLO 与误差预算。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R13"><span class="id">R13</span><a href="https://www.cs.columbia.edu/~junfeng/papers/dagor/" target="_blank" rel="noopener">DAGOR (2018). Overload Control for Scaling WeChat Microservices. SoCC：作者主页.</a><small>作者公开摘要；协同卸载、公平性和部署经验。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R14"><span class="id">R14</span><a href="https://www.usenix.org/conference/osdi20/presentation/cho" target="_blank" rel="noopener">Cho 等 (2020). Overload Control for µs-scale RPCs with Breakwater. OSDI, 299–314.</a><small>会议官方摘要；credit、队列与过载收敛。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R15"><span class="id">R15</span><a href="https://www.usenix.org/conference/nsdi25/presentation/xing" target="_blank" rel="noopener">Xing 等 (2025). Rajomon: Decentralized and Coordinated Overload Control for Latency-Sensitive Microservices. NSDI.</a><small>会议官方摘要；调用图级协同过载控制。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R16"><span class="id">R16</span><a href="https://christophermeiklejohn.com/publications/filibuster-socc-2021.pdf" target="_blank" rel="noopener">Meiklejohn 等 (2021). Service-Level Fault Injection Testing (Filibuster). SoCC, 388–402.</a><small>作者公开全文；依赖调用故障与测试约简。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R17"><span class="id">R17</span><a href="https://www.usenix.org/conference/osdi22/presentation/sun" target="_blank" rel="noopener">Sun 等 (2022). Automatic Reliability Testing For Cluster Management Controllers (Sieve). OSDI, 143–159.</a><small>会议官方摘要；控制器状态扰动与 safety/liveness。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R18"><span class="id">R18</span><a href="https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/" target="_blank" rel="noopener">Kubernetes. Configure Liveness, Readiness and Startup Probes.</a><small>官方动态文档，2026-11-06 访问。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-Z01"><span class="id">Z01</span><a href="https://arxiv.org/html/2403.04570v1" target="_blank" rel="noopener">Henning et al. ShuffleBench: A Benchmark for Large-Scale Data Shuffling Operations with Distributed Stream Processing Frameworks. ICPE 2024.</a><small>原始工作负载、四个框架和吞吐/延迟实验。访问：2026-11-16。</small></div>
+<h3 class="ref-group">推理可靠性研究</h3>
+<div class="ref" id="ref-P01"><span class="id">P01</span><a href="https://arxiv.org/abs/2311.15566v1" target="_blank" rel="noopener">SpotServe ASPLOS 2024</a><small>原论文/作者资料；使用范围见正文，未复现实验。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-P02"><span class="id">P02</span><a href="https://github.com/Hsword/SpotServe" target="_blank" rel="noopener">SpotServe artifact</a><small>原论文/作者资料；使用范围见正文，未复现实验。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-P03"><span class="id">P03</span><a href="https://proceedings.mlr.press/v235/strati24a.html" target="_blank" rel="noopener">DejaVu ICML 2024</a><small>原论文/作者资料；使用范围见正文，未复现实验。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-P04"><span class="id">P04</span><a href="https://arxiv.org/abs/2511.11617v1" target="_blank" rel="noopener">AnchorTP DATE 2026</a><small>原论文/作者资料；使用范围见正文，未复现实验。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-P09"><span class="id">P09</span><a href="https://arxiv.org/abs/2609.25451v1" target="_blank" rel="noopener">Dynamo fast recovery preprint</a><small>原论文/作者资料；使用范围见正文，未复现实验。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-P10"><span class="id">P10</span><a href="https://proceedings.mlsys.org/paper_files/paper/2026/hash/d99e8e80a6c41e148db686918dd7eab3-Abstract-Conference.html" target="_blank" rel="noopener">GhostServe MLSys 2026 proceedings</a><small>原论文/作者资料；使用范围见正文，未复现实验。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R19"><span class="id">R19</span><a href="https://arxiv.org/html/2606.11916v1" target="_blank" rel="noopener">Cotroneo &amp; Cukic (2026). Characterizing Software Aging in GPU-Based LLM Serving Systems. arXiv:2606.11916v1.</a><small>阅读全文方法、结果与限制；预印本，未复现实验。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R20"><span class="id">R20</span><a href="https://proceedings.mlsys.org/paper_files/paper/2025/hash/bc82dbfbfa43232be85b8d9838f49c3e-Abstract-Conference.html" target="_blank" rel="noopener">Hong 等 (2025). SOLA: Optimizing SLO Attainment for Large Language Model Serving with State-Aware Scheduling. MLSys 7.</a><small>会议官方摘要；SLO 调度研究，不作为容错效果证据。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R21"><span class="id">R21</span><a href="https://www.usenix.org/conference/nsdi26/presentation/zhang-wei" target="_blank" rel="noopener">Zhang 等 (2026). JITServe: SLO-aware LLM Serving with Imprecise Request Information. NSDI, 825–848.</a><small>会议官方摘要；在线调度，不要求被测引擎暴露预测器。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-Z02"><span class="id">Z02</span><a href="https://chenzhenpeng18.github.io/papers/TOSEM26-LLMInference.pdf" target="_blank" rel="noopener">A First Look at Bugs in LLM Inference Engines. ACM TOSEM.</a><small>作者公开的期刊论文；所用样本、分类方法、运行阶段和范围。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Z04"><span class="id">Z04</span><a href="https://www.usenix.org/conference/osdi22/presentation/yu" target="_blank" rel="noopener">Yu et al. Orca: A Distributed Serving System for Transformer-Based Generative Models. OSDI 2022.</a><small>迭代级调度和请求动态进入与离开。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Z05"><span class="id">Z05</span><a href="https://www.usenix.org/conference/osdi24/presentation/agrawal" target="_blank" rel="noopener">Agrawal et al. Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve. OSDI 2024.</a><small>长 prefill 对 decode 的干扰和 chunked prefill 的作用。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Z06"><span class="id">Z06</span><a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener">Kwon et al. Efficient Memory Management for Large Language Model Serving with PagedAttention.</a><small>KV 分块、请求间共享和写时复制的机制依据。访问：2026-11-16。</small></div>
+<h3 class="ref-group">工业实现与边界</h3>
+<div class="ref" id="ref-I01"><span class="id">I01</span><a href="https://docs.nvidia.com/dynamo/latest/knowledge-base/concepts/fault-tolerance/fault-tolerance-testing" target="_blank" rel="noopener">Dynamo fault tolerance testing</a><small>官方文档或项目记录；版本与适用范围见正文。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-I02"><span class="id">I02</span><a href="https://docs.dynamo.nvidia.com/dynamo/v1.2.1/user-guides/fault-tolerance" target="_blank" rel="noopener">Dynamo fault tolerance overview v1.2.1</a><small>官方文档或项目记录；版本与适用范围见正文。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-I03"><span class="id">I03</span><a href="https://docs.dynamo.nvidia.com/dynamo/v1.5.1/kubernetes/fault-tolerance/shadow-engine-failover" target="_blank" rel="noopener">Dynamo shadow failover v1.5.1</a><small>官方文档或项目记录；版本与适用范围见正文。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-I04"><span class="id">I04</span><a href="https://docs.vllm.ai/projects/vllm-omni/en/latest/user_guide/fault_injection_reliability_matrix/" target="_blank" rel="noopener">vLLM-Omni failure modes</a><small>官方文档或项目记录；版本与适用范围见正文。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-I05"><span class="id">I05</span><a href="https://docs.vllm.ai/en/latest/serving/expert_parallel_deployment/" target="_blank" rel="noopener">vLLM expert parallel fault tolerance</a><small>官方文档或项目记录；版本与适用范围见正文。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-I06"><span class="id">I06</span><a href="https://github.com/NVIDIA/TensorRT-LLM/issues/18450" target="_blank" rel="noopener">TensorRT-LLM deterministic FI RFC 18450</a><small>官方文档或项目记录；版本与适用范围见正文。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-I07"><span class="id">I07</span><a href="https://github.com/ai-dynamo/dynamo/blob/fa9852014950ed0aea74e56e1de441fc6de15307/tests/fault_tolerance/README.md" target="_blank" rel="noopener">Dynamo fault tolerance source README</a><small>固定源码快照的局部阅读；本次未执行测试。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-I08"><span class="id">I08</span><a href="https://github.com/sgl-project/sglang/pull/11657" target="_blank" rel="noopener">SGLang merged DP fault tolerance PR 11657</a><small>官方文档或项目记录；版本与适用范围见正文。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-I09"><span class="id">I09</span><a href="https://github.com/kvcache-ai/Mooncake/blob/main/README.md" target="_blank" rel="noopener">Mooncake official integrations and Elastic EP</a><small>官方文档或项目记录；版本与适用范围见正文。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-C01"><span class="id">C01</span><a href="https://github.com/ai-dynamo/dynamo/blob/fa9852014950ed0aea74e56e1de441fc6de15307/tests/fault_tolerance/migration/utils.py" target="_blank" rel="noopener">Dynamo migration test assertions</a><small>固定源码快照的局部阅读；本次未执行测试。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-C02"><span class="id">C02</span><a href="https://github.com/ai-dynamo/dynamo/blob/fa9852014950ed0aea74e56e1de441fc6de15307/tests/fault_tolerance/cancellation/test_sglang.py" target="_blank" rel="noopener">Dynamo SGLang cancellation tests</a><small>固定源码快照的局部阅读；本次未执行测试。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R22"><span class="id">R22</span><a href="https://docs.dynamo.nvidia.com/dynamo/dev/knowledge-base/concepts/fault-tolerance/admission-control-architecture" target="_blank" rel="noopener">NVIDIA Dynamo. Admission Control Architecture（dev 文档）.</a><small>开发版设计/配置文档；跨请求类公平性与优先级标为未来工作。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R23"><span class="id">R23</span><a href="https://docs.nvidia.com/dynamo/v1.6.1/knowledge-base/concepts/fault-tolerance/request-migration-architecture" target="_blank" rel="noopener">NVIDIA Dynamo v1.6.1. Request Migration Architecture.</a><small>官方架构文档；token 状态积累、预算和重发。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R24"><span class="id">R24</span><a href="https://docs.nvidia.com/dynamo/kubernetes/fault-tolerance/request-migration" target="_blank" rel="noopener">NVIDIA Dynamo v1.6.1. Request Migration：启用与已知限制.</a><small>访问时 latest=v1.6.1；多 choice、guided decoding 和长度限制。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R25"><span class="id">R25</span><a href="https://docs.nvidia.com/dynamo/kubernetes/fault-tolerance/graceful-shutdown" target="_blank" rel="noopener">NVIDIA Dynamo v1.6.1. Graceful Shutdown.</a><small>官方部署指南；排空、超时与 readiness/liveness。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R26"><span class="id">R26</span><a href="https://docs.vllm.ai/en/latest/configuration/engine_args/" target="_blank" rel="noopener">vLLM. Engine Arguments：请求准入与队列参数.</a><small>官方动态文档；max-num-seqs 与 API 层队列限制不同。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R27"><span class="id">R27</span><a href="https://docs.ray.io/en/latest/serve/production-guide/fault-tolerance.html" target="_blank" rel="noopener">Ray Serve. Add End-to-End Fault Tolerance.</a><small>访问时 Ray 2.60.0；副本、controller 与 GCS 恢复合同。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R28"><span class="id">R28</span><a href="https://docs.ray.io/en/latest/serve/production-guide/best-practices.html" target="_blank" rel="noopener">Ray Serve. Best practices in production：Load shedding.</a><small>官方动态文档；调用方队列、背压和拒绝响应。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R29"><span class="id">R29</span><a href="https://llm-d.ai/docs/operations/disaggregation/safe-rollouts" target="_blank" rel="noopener">llm-d v1.0. Safe Rollouts of Disaggregated Deployments with DisaggregatedSet.</a><small>官方操作指南；rollout screener 为 Alpha；P/D 版本与排空限制。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R30"><span class="id">R30</span><a href="https://llm-d.ai/docs/0.7/proposals/inference-resilience-operator" target="_blank" rel="noopener">llm-d v0.7 proposal. Inference Resilience Operator：wide-EP 硬件恢复协调.</a><small>历史版本提案页；只作为设计需求，不据此断言当前尚未实现。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-R33"><span class="id">R33</span><a href="https://docs.nvidia.com/dynamo/knowledge-base/concepts/fault-tolerance/request-cancellation-architecture" target="_blank" rel="noopener">NVIDIA Dynamo v1.6.1. Request Cancellation Architecture.</a><small>官方架构文档；取消传播与引擎执行终止的区别。访问：2026-11-06。</small></div>
+<h3 class="ref-group">负载、工具与实证证据</h3>
+<div class="ref" id="ref-B01"><span class="id">B01</span><a href="https://mlcommons.org/benchmarks/inference-datacenter/" target="_blank" rel="noopener">MLPerf Inference Datacenter</a><small>官方资料或原始研究；使用角色见正文。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-B02"><span class="id">B02</span><a href="https://arxiv.org/abs/2401.17644v5" target="_blank" rel="noopener">BurstGPT v5</a><small>官方资料或原始研究；使用角色见正文。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-B03"><span class="id">B03</span><a href="https://github.com/kubernetes-sigs/inference-perf" target="_blank" rel="noopener">inference-perf</a><small>官方资料或原始研究；使用角色见正文。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-B04"><span class="id">B04</span><a href="https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/request-cancellation.md" target="_blank" rel="noopener">AIPerf cancellation</a><small>官方资料或原始研究；使用角色见正文。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-B05"><span class="id">B05</span><a href="https://vllm-project.github.io/guidellm/main/reference/guidellm/schemas/benchmark/goodput/" target="_blank" rel="noopener">GuideLLM goodput</a><small>官方资料或原始研究；使用角色见正文。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-E01"><span class="id">E01</span><a href="https://arxiv.org/html/2506.09713v2" target="_blank" rel="noopener">929 inference engine bugs TOSEM</a><small>官方资料或原始研究；使用角色见正文。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-E02"><span class="id">E02</span><a href="https://arxiv.org/abs/2511.07424v1" target="_blank" rel="noopener">Production inference incidents</a><small>官方资料或原始研究；使用角色见正文。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-E03"><span class="id">E03</span><a href="https://github.com/sgl-project/sglang/issues/18701" target="_blank" rel="noopener">SGLang CPU KV leak issue 18701</a><small>公开缺陷记录；本次未复现，不代表当前版本仍受影响。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-E04"><span class="id">E04</span><a href="https://github.com/sgl-project/sglang/issues/36475" target="_blank" rel="noopener">SGLang streaming session disconnect issue 36475</a><small>公开缺陷记录；本次未复现，不代表当前版本仍受影响。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-T01"><span class="id">T01</span><a href="https://chaos-mesh.org/docs/simulate-heavy-stress-on-kubernetes/" target="_blank" rel="noopener">Chaos Mesh stress chaos</a><small>官方资料或原始研究；使用角色见正文。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-T02"><span class="id">T02</span><a href="https://docs.pytorch.org/docs/2.15/notes/cuda.html#cuda-memory-management" target="_blank" rel="noopener">PyTorch CUDA memory management</a><small>官方资料或原始研究；使用角色见正文。访问：2026-11-06。</small></div>
+<div class="ref" id="ref-Y01"><span class="id">Y01</span><a href="https://arxiv.org/html/2404.06203v1" target="_blank" rel="noopener">Vogel 等. A Comprehensive Benchmarking Analysis of Fault Recovery in Stream Processing Frameworks.</a><small>跨框架故障实验，见 §§4–5、7–8 的持续流量、积压和恢复时间。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Y02"><span class="id">Y02</span><a href="https://github.com/sgl-project/sglang/blob/751fa99d7e9e7310fd307c90051b8b0290f68f73/test/registered/scripted_runtime/test_scripted_runtime_core.py#L358-L376" target="_blank" rel="noopener">SGLang. test_abort_single_handle_leaves_other_reqs_running.</a><small>固定源码中两活动请求的选定取消和旁路检查。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Y03"><span class="id">Y03</span><a href="https://github.com/vllm-project/vllm/blob/v0.11.0/tests/v1/shutdown/test_processor_error.py#L23-L70" target="_blank" rel="noopener">vLLM v0.11.0. test_async_llm_processor_error.</a><small>空 token 请求的并发错误和合法请求交付。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Y04"><span class="id">Y04</span><a href="https://github.com/vllm-project/vllm/blob/v0.11.0/tests/entrypoints/openai/test_basic.py#L124-L158" target="_blank" rel="noopener">vLLM v0.11.0. test_request_cancellation.</a><small>客户端集中超时与紧随其后的短请求。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Y05"><span class="id">Y05</span><a href="https://github.com/triton-inference-server/server/blob/r25.10/qa/L0_model_queue/model_queue_test.py#L158-L212" target="_blank" rel="noopener">Triton Inference Server r25.10. ModelQueueTest.test_max_queue_size.</a><small>静态队列配置下的精确拒绝数与拒绝原因。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Y06"><span class="id">Y06</span><a href="https://github.com/triton-inference-server/server/blob/r25.10/qa/L0_batcher/queue_timeout_test.py#L67-L89" target="_blank" rel="noopener">Triton Inference Server r25.10. test_default_queue_policy_timeout_prompt_response.</a><small>排队过期事件与客户端收到的结构化错误。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Y07"><span class="id">Y07</span><a href="https://github.com/ai-dynamo/dynamo/blob/fa9852014950ed0aea74e56e1de441fc6de15307/tests/fault_tolerance/migration/test_vllm.py#L385-L449" target="_blank" rel="noopener">NVIDIA Dynamo. test_request_migration_vllm_aggregated.</a><small>聚合部署上的活跃请求迁移，判据还需结合 C01 的共享 helper。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Y08"><span class="id">Y08</span><a href="https://github.com/triton-inference-server/server/blob/r25.10/qa/L0_memory_growth/test.sh" target="_blank" rel="noopener">Triton Inference Server r25.10. L0_memory_growth/test.sh.</a><small>有界增长测试与故意制造积压的反例，参见第 74–101、175–215、222–295 行。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Y09"><span class="id">Y09</span><a href="https://github.com/triton-inference-server/server/blob/r25.10/qa/L0_long_running_stress/stress.py" target="_blank" rel="noopener">Triton Inference Server r25.10. L0_long_running_stress/stress.py.</a><small>混合负载选择、种子、运行时长与按场景汇总。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Y10"><span class="id">Y10</span><a href="https://github.com/triton-inference-server/server/blob/r25.10/qa/L0_long_running_stress/scenarios.py" target="_blank" rel="noopener">Triton Inference Server r25.10. L0_long_running_stress/scenarios.py.</a><small>超时、客户端退出与有状态序列的实际场景实现。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Y11"><span class="id">Y11</span><a href="https://arxiv.org/html/2605.11202v1" target="_blank" rel="noopener">Continuous Discovery of Vulnerabilities in LLM Serving Systems with Fuzzing.</a><small>作者预印本，附录中的组合触发轨迹与工件披露范围。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Z03"><span class="id">Z03</span><a href="https://github.com/infbug/bugs-in-LLM-inference-engines/blob/ef89a1684f26d3827897a7633795a08e7b0ac02a/dataset.csv" target="_blank" rel="noopener">infbug. Published labeled dataset for A First Look at Bugs in LLM Inference Engines.</a><small>逐行复算 929 行，并以 URL 回查选取的历史报告。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Z07"><span class="id">Z07</span><a href="https://github.com/sgl-project/sglang/blob/a1cb9e4d4e71520447534ef42d815ccbac57fc06/test/registered/scheduler/test_scheduler_control.py#L144-L202" target="_blank" rel="noopener">SGLang · scheduler control integration tests</a><small>在同一服务上测试请求 ID 顺序复用、并发重复及批内重复。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Z08"><span class="id">Z08</span><a href="https://github.com/sgl-project/sglang/blob/a1cb9e4d4e71520447534ef42d815ccbac57fc06/test/registered/unit/managers/test_tokenizer_manager_rid_cleanup.py" target="_blank" rel="noopener">SGLang · tokenizer manager request-ID lifecycle tests</a><small>ID 登记、回收、取消、部分派发和兄弟等待任务清理；组件测试。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Z09"><span class="id">Z09</span><a href="https://github.com/sgl-project/sglang/blob/a1cb9e4d4e71520447534ef42d815ccbac57fc06/test/registered/unit/managers/test_scheduler_chunked_abort_race.py" target="_blank" rel="noopener">SGLang · deferred chunked-prefill abort tests</a><small>分块槽位变更、挂起的取消与丢弃的计算回调；组件测试。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Z10"><span class="id">Z10</span><a href="https://github.com/sgl-project/sglang/blob/a1cb9e4d4e71520447534ef42d815ccbac57fc06/test/registered/disaggregation/test_disaggregation_chunked_prefill_abort.py#L70-L120" target="_blank" rel="noopener">SGLang · disaggregated chunked-prefill abort</a><small>长 prompt、反复按 ID 取消与前后端健康探针；上游借助等待逼近阶段。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Z11"><span class="id">Z11</span><a href="https://github.com/sgl-project/sglang/blob/a1cb9e4d4e71520447534ef42d815ccbac57fc06/test/registered/unit/disaggregation/test_prefill_abort_result_cleanup.py#L226-L257" target="_blank" rel="noopener">SGLang · prefill result cleanup</a><small>终止或丢弃的请求不发布 ready，组件内释放计数。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Z12"><span class="id">Z12</span><a href="https://github.com/sgl-project/sglang/blob/a1cb9e4d4e71520447534ef42d815ccbac57fc06/test/registered/sessions/test_session_control.py" target="_blank" rel="noopener">SGLang · session control tests</a><small>会话父请求、关闭后请求及分支操作。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Z13"><span class="id">Z13</span><a href="https://github.com/vllm-project/vllm/issues/6586" target="_blank" rel="noopener">vLLM issue #6586 · 流水线并行下取消在途请求使后台循环停止</a><small>作者缺陷数据集中的原始报告；用于构造反例，未复现对应历史版本。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Z14"><span class="id">Z14</span><a href="https://github.com/vllm-project/vllm/issues/3574" target="_blank" rel="noopener">vLLM issue #3574 · 流已发出 stop 串的部分前缀</a><small>作者缺陷数据集中的原始报告；用于构造反例，未复现对应历史版本。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Z15"><span class="id">Z15</span><a href="https://github.com/vllm-project/vllm/issues/3572" target="_blank" rel="noopener">vLLM issue #3572 · stop 命中在一个 token 的解码文本内部</a><small>作者缺陷数据集中的原始报告；用于构造反例，未复现对应历史版本。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Z16"><span class="id">Z16</span><a href="https://github.com/vllm-project/vllm/issues/6137" target="_blank" rel="noopener">vLLM issue #6137 · 并行候选与推测解码组合触发 shape mismatch</a><small>作者缺陷数据集中的原始报告；用于构造反例，未复现对应历史版本。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Z17"><span class="id">Z17</span><a href="https://github.com/vllm-project/vllm/issues/5885" target="_blank" rel="noopener">vLLM issue #5885 · 多路图像请求导致后续服务受阻的历史观察</a><small>作者缺陷数据集中的原始报告；用于构造反例，未复现对应历史版本。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Z18"><span class="id">Z18</span><a href="https://github.com/vllm-project/vllm/issues/7262" target="_blank" rel="noopener">vLLM issue #7262 · 流式 usage 所在事件与客户端约定不一致</a><small>作者缺陷数据集中的原始报告；用于构造反例，未复现对应历史版本。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Z19"><span class="id">Z19</span><a href="https://github.com/vllm-project/vllm/issues/10395" target="_blank" rel="noopener">vLLM issue #10395 · Hermes 工具调用参数串在流式分段时出错</a><small>作者缺陷数据集中的原始报告；用于构造反例，未复现对应历史版本。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Z20"><span class="id">Z20</span><a href="https://github.com/vllm-project/vllm/issues/7877" target="_blank" rel="noopener">vLLM issue #7877 · 多步调度下取消导致断言失败和进程退出</a><small>作者缺陷数据集中的原始报告；用于构造反例，未复现对应历史版本。访问：2026-11-16。</small></div>
+<div class="ref" id="ref-Z21"><span class="id">Z21</span><a href="https://github.com/vllm-project/vllm/blob/v0.11.0/vllm/v1/engine/detokenizer.py" target="_blank" rel="noopener">vLLM v0.11.0 · incremental detokenizer and stop-string matching.</a><small>BaseIncrementalDetokenizer 第 68–163 行及 check_stop_strings 第 313 行起；本地执行其 Python 原方法，指定每个 token 的解码片段。访问：2026-11-16。</small></div>
+<h3 class="ref-group">Harness、实验协议与历史判定</h3>
+<div class="ref" id="ref-S01"><span class="id">S01</span><a href="https://chaostoolkit.org/reference/api/experiment/" target="_blank" rel="noopener">Chaos Toolkit. An Open API for Chaos Engineering Experiments.</a><small>官方实验规范；Action、Probe、provider、tolerance 与扩展字段。访问：2026-11-12。</small></div>
+<div class="ref" id="ref-S02"><span class="id">S02</span><a href="https://chaostoolkit.org/reference/tutorials/run-flow/" target="_blank" rel="noopener">Chaos Toolkit. Understand the Execution Flow.</a><small>官方执行顺序、稳态检查与回滚语义；未运行实际实验。访问：2026-11-12。</small></div>
+<div class="ref" id="ref-S03"><span class="id">S03</span><a href="https://chaostoolkit.org/reference/api/journal/" target="_blank" rel="noopener">Chaos Toolkit. Experiment Journal.</a><small>官方 journal 规范；completed、deviated、活动与回滚记录的不同含义。访问：2026-11-12。</small></div>
+<div class="ref" id="ref-S04"><span class="id">S04</span><a href="https://chaostoolkit.org/reference/extending/extending-with-python/" target="_blank" rel="noopener">Chaos Toolkit. Extend with Python.</a><small>官方插件约定；actions.py、probes.py 与扩展发现。访问：2026-11-12。</small></div>
+<div class="ref" id="ref-S05"><span class="id">S05</span><a href="https://chaostoolkit.org/reference/usage/discover/" target="_blank" rel="noopener">Chaos Toolkit. Discover capabilities and experiments.</a><small>官方 CLI；发现能力依赖具体扩展，不是自动合成正确性判据。访问：2026-11-12。</small></div>
+<div class="ref" id="ref-S06"><span class="id">S06</span><a href="https://chaostoolkit.org/reference/usage/run/" target="_blank" rel="noopener">Chaos Toolkit. The chaos run command.</a><small>官方 CLI；hypothesis 与 rollback 策略。访问：2026-11-12。</small></div>
+<div class="ref" id="ref-S07"><span class="id">S07</span><a href="https://jepsen-io.github.io/jepsen/jepsen.core.html" target="_blank" rel="noopener">Jepsen 0.3.11 API. jepsen.core.</a><small>官方生成文档；执行器、test map、history 与 analyze!；版本按页面标注。访问：2026-11-12。</small></div>
+<div class="ref" id="ref-S08"><span class="id">S08</span><a href="https://raw.githubusercontent.com/jepsen-io/jepsen/main/doc/tutorial/03-client.md" target="_blank" rel="noopener">Jepsen. Writing a client：官方教程.</a><small>官方仓库教程；invoke / ok / fail / info 语义，不直接照搬旧版教程 API。访问：2026-11-12。</small></div>
+<div class="ref" id="ref-S09"><span class="id">S09</span><a href="https://jepsen-io.github.io/jepsen/jepsen.checker.html" target="_blank" rel="noopener">Jepsen 0.3.11 API. jepsen.checker.</a><small>官方生成文档；Checker、compose、check-safe、线性化 checker。访问：2026-11-12。</small></div>
+<div class="ref" id="ref-S10"><span class="id">S10</span><a href="https://raw.githubusercontent.com/jepsen-io/jepsen/main/doc/tutorial/04-checker.md" target="_blank" rel="noopener">Jepsen. Checking Correctness：官方教程.</a><small>模型、操作含义与历史检查；寄存器模型不能直接验证推理生命周期。访问：2026-11-12。</small></div>
+<div class="ref" id="ref-S11"><span class="id">S11</span><a href="https://jepsen-io.github.io/jepsen/jepsen.generator.html" target="_blank" rel="noopener">Jepsen generator API（页面标注 0.3.8）.</a><small>仅借鉴 op/update 与组合器原理；不把该页版本当成最新发行版本。访问：2026-11-12。</small></div>
+<div class="ref" id="ref-S12"><span class="id">S12</span><a href="https://chaos-mesh.org/docs/" target="_blank" rel="noopener">Chaos Mesh 2.8.8. Architecture overview.</a><small>官方文档访问时标注 2.8.8；CRD、Controller Manager、Daemon 分工。访问：2026-11-12。</small></div>
+<div class="ref" id="ref-S13"><span class="id">S13</span><a href="https://chaos-mesh.org/docs/create-chaos-mesh-workflow/" target="_blank" rel="noopener">Chaos Mesh 2.8.8. Create Chaos Mesh Workflow.</a><small>官方 Workflow 串并行、Task、条件分支与 deadline；样例未部署。访问：2026-11-12。</small></div>
+<div class="ref" id="ref-S14"><span class="id">S14</span><a href="https://chaos-mesh.org/docs/status-check-in-workflow/" target="_blank" rel="noopener">Chaos Mesh 2.8.8. Status Check in Workflow.</a><small>HTTP 检查、连续/同步模式、阈值与 abort；不等于请求历史判定。访问：2026-11-12。</small></div>
+<div class="ref" id="ref-S15"><span class="id">S15</span><a href="https://chaos-mesh.org/docs/simulate-network-chaos-on-kubernetes/" target="_blank" rel="noopener">Chaos Mesh 2.8.8. Simulate Network Faults.</a><small>NetworkChaos 方向、目标与恢复条件；不能外推到所有 RDMA/GPU 通路。访问：2026-11-12。</small></div>
+<div class="ref" id="ref-S16"><span class="id">S16</span><a href="https://chaos-mesh.org/docs/inspect-chaos-experiments/" target="_blank" rel="noopener">Chaos Mesh 2.8.8. Inspect Results of Chaos Experiments.</a><small>Selected、AllInjected、AllRecovered 与 Events 的控制状态语义。访问：2026-11-12。</small></div></section>
+<footer>推理服务系统可靠性调研 · 行业研究、实验方法与项目覆盖</footer>
+
+</main><script>
+const links=[...document.querySelectorAll('nav a')];const sections=[...document.querySelectorAll('main>section, #metrics, #case-reuse, #c3-cases')];function update(){let current=sections[0];for(const s of sections){if(s.getBoundingClientRect().top<180)current=s}for(const a of links)a.classList.toggle('active',a.hash==='#'+current.id);const height=document.documentElement.scrollHeight-innerHeight;document.querySelector('.progress').style.width=((scrollY/Math.max(height,1))*100)+'%'}addEventListener('scroll',update,{passive:true});update();
+</script></body></html>

@@ -1,0 +1,8 @@
+* text=auto eol=lf
+validation/lab-s/** -text whitespace=cr-at-eol
+validation/profile-sequence/** -text whitespace=cr-at-eol
+validation/fixed-deployment/** -text whitespace=cr-at-eol
+validation/rank-topology/** -text whitespace=cr-at-eol
+*.whl binary
+validation/vllm-pp2/2026-11-19/** -text
+validation/sglang-native-tp2/2026-11-19/** -text

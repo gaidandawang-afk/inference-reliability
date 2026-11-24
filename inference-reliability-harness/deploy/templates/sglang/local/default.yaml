@@ -1,0 +1,8 @@
+# Linux host with SGLang on PATH and a local model directory ./model.
+adapter: linux
+operation_adapter: sglang
+launch:
+  endpoint: http://127.0.0.1:30000
+  env: {SPT_NOENV: "1"}
+  argv: [python3, -m, sglang.launch_server, --model-path, ./model, --host, 127.0.0.1, --port, "30000"]
+ready: {path: /health, status_code: 200, timeout: 360}

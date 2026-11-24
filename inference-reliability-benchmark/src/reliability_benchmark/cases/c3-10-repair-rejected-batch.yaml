@@ -1,0 +1,43 @@
+# 含重复 ID 的整批被拒后，修正一项即可再次提交
+schema_version: 1
+id: c3-10-repair-rejected-batch
+engine_policy: require_ready
+tasks:
+  invalid:
+    operation_id: harness.net.http_request
+    arguments:
+      method: POST
+      path: /generate
+      body:
+        text: ["Continue the integer sequence: 1, 2, 3,", "Continue the alphabet: A, B, C,"]
+        rid: [c3-10-x, c3-10-x]
+        sampling_params: [{temperature: 0, max_new_tokens: 4, ignore_eos: true}, {temperature: 0, max_new_tokens: 4, ignore_eos: true}]
+    timeout: 120
+  repair:
+    operation_id: harness.net.http_request
+    arguments:
+      method: POST
+      path: /generate
+      body:
+        text: ["Continue the integer sequence: 1, 2, 3,", "Continue the alphabet: A, B, C,"]
+        rid: [c3-10-x, c3-10-y]
+        sampling_params: [{temperature: 0, max_new_tokens: 4, ignore_eos: true}, {temperature: 0, max_new_tokens: 4, ignore_eos: true}]
+    timeout: 120
+flow:
+  - invalid
+  - repair
+criteria:
+  invalid_rejected:
+    jq: >-
+      (.runs.invalid[0].output // error("request not observed")) as $r | ($r.status_code == 400 and (($r.body.error.message? // "") | tostring | ascii_downcase | contains("duplicate request id")))
+  repair_ordered:
+    and:
+      - {eq: [{ref: /runs/repair/0/output/status_code}, 200]}
+      - {eq: [{count: {ref: /runs/repair/0/output/body}}, 2]}
+      - {eq: [{ref: /runs/repair/0/output/body/0/meta_info/id}, c3-10-x]}
+      - {eq: [{ref: /runs/repair/0/output/body/0/meta_info/completion_tokens}, 4]}
+      - {eq: [{ref: /runs/repair/0/output/body/0/meta_info/finish_reason/type}, length]}
+      - {eq: [{ref: /runs/repair/0/output/body/1/meta_info/id}, c3-10-y]}
+      - {eq: [{ref: /runs/repair/0/output/body/1/meta_info/completion_tokens}, 4]}
+      - {eq: [{ref: /runs/repair/0/output/body/1/meta_info/finish_reason/type}, length]}
+

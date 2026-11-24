@@ -1,0 +1,58 @@
+# Healthy-cluster control path from server_tool/skills/test-service/cases/sglang/fault-rejection-contracts.
+schema_version: 1
+id: healthy-scale-down-rejection
+engine_policy: require_ready
+tasks:
+  initial:
+    operation_id: ft.wait_topology
+    arguments: {states: &healthy {"0": healthy, "1": healthy, "2": healthy, "3": healthy}, wait_seconds: 120}
+  count_before: &count {operation_id: rank.schedulers}
+  before: &dp1
+    operation_id: inference.generate
+    arguments: {dp_rank: 1, text: "Count upward slowly, writing one integer per line.", max_new_tokens: 10, temperature: 0.0}
+  submit: {operation_id: ft.submit_scale_down, arguments: {removed_dp_ranks: [1]}}
+  decision:
+    operation_id: ft.wait_topology
+    arguments: {states: *healthy, request_id: {ref: /current/submit/output/request_id}, wait_seconds: 30}
+  count_after: *count
+  after: *dp1
+criteria:
+  initial_healthy: &initial
+    and:
+      - {eq: [{ref: /runs/initial/0/output/states}, {ref: /runs/initial/0/arguments/states}]}
+      - {eq: [{ref: /runs/initial/0/output/matched}, true]}
+      - {eq: [{ref: /runs/count_before/0/output/count}, 4]}
+  route_before: &before
+    and:
+      - {eq: [{ref: /runs/before/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/before/0/output/body/meta_info/dp_rank}, 1]}
+  control_accepted: &ack
+    and:
+      - {eq: [{ref: /runs/submit/0/output/status_code}, 202]}
+      - {eq: [{ref: /runs/submit/0/output/body/request_id}, {ref: /runs/submit/0/output/request_id}]}
+      - {eq: [{ref: /runs/submit/0/output/body/message}, "Request accepted; poll /v1/fault_tolerance/status for updates."]}
+  control_rejected:
+    and:
+      - {eq: [{ref: /runs/decision/0/output/last_ft_request_id}, {ref: /runs/submit/0/output/request_id}]}
+      - {eq: [{ref: /runs/decision/0/output/ft_error}, scale_down_requires_unresolved_expected_dp_fault]}
+  topology_retained:
+    and:
+      - {eq: [{ref: /runs/decision/0/output/states}, {ref: /runs/initial/0/arguments/states}]}
+      - {eq: [{ref: /runs/decision/0/output/body/total_engines}, 4]}
+      - {eq: [{ref: /runs/count_after/0/output/count}, 4]}
+  route_retained:
+    and:
+      - {eq: [{ref: /runs/after/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/after/0/output/body/meta_info/dp_rank}, 1]}
+      - {eq: [{ref: /runs/after/0/output/body/meta_info/completion_tokens}, 10]}
+flow:
+  - initial
+  - count_before
+  - if: *initial
+    then:
+      - before
+      - if: *before
+        then:
+          - submit
+          - if: *ack
+            then: [decision, count_after, after]

@@ -1,0 +1,37 @@
+schema_version: 1
+id: vllm-openai-smoke
+engine_policy: restart
+tasks:
+  probe:
+    operation_id: harness.net.http_request
+    timeout: 90
+    arguments:
+      method: POST
+      path: /v1/chat/completions
+      body:
+        model: meta-llama/Meta-Llama-3-8B
+        messages:
+        - role: user
+          content: Count 1, 2, 3,
+        temperature: 0
+        ignore_eos: true
+        max_tokens: 4
+flow:
+- probe
+criteria:
+  http_ok:
+    eq:
+    - ref: /runs/probe/0/output/status_code
+    - 200
+  model:
+    eq:
+    - ref: /runs/probe/0/output/body/model
+    - meta-llama/Meta-Llama-3-8B
+  tokens:
+    eq:
+    - ref: /runs/probe/0/output/body/usage/completion_tokens
+    - 4
+  length:
+    eq:
+    - ref: /runs/probe/0/output/body/choices/0/finish_reason
+    - length

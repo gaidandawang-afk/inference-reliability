@@ -1,0 +1,45 @@
+schema_version: 1
+id: FT-status-after-rank-signal
+engine_policy: isolated
+
+tasks:
+  discover:
+    operation_id: rank.schedulers
+  before:
+    operation_id: ft.status
+    arguments: {dp_rank: &selected_rank {ref: /item/dp_rank}}
+  signal:
+    operation_id: rank.kill_group
+    arguments: {dp_rank: *selected_rank}
+  after:
+    operation_id: ft.wait_status
+    arguments: {dp_rank: *selected_rank, until_status: dead, wait_seconds: 120}
+
+criteria:
+  has_surviving_peer: &has_surviving_peer
+    jq: >-
+      .runs.discover[0].output.rows |
+      if type != "array" then null else (map(.dp_rank | numbers) | unique | length) >= 2 end
+  target_was_healthy: {eq: [{ref: /runs/before/0/output/status}, healthy]}
+  signal_delivered:
+    and:
+      - {eq: [{ref: /runs/signal/0/output/dp_rank}, {ref: /runs/before/0/output/id}]}
+      - {ge: [{count: {ref: /runs/signal/0/output/signalled_pids}}, 1]}
+  target_became_dead:
+    and:
+      - {eq: [{ref: /runs/after/0/output/id}, {ref: /runs/before/0/output/id}]}
+      - {eq: [{ref: /runs/after/0/output/status}, dead]}
+
+flow:
+  - discover
+  - if: *has_surviving_peer
+    then:
+      - for_each:
+          in: {ref: /current/discover/output/rows}
+          do:
+            # rows 按逻辑 rank 和 PID 排序。只在最后一个有 rank 的 worker 处注入一次。
+            if: {jq: ".item == (.runs.discover[0].output.rows | map(select(.dp_rank != null)) | last)"}
+            then:
+              - before
+              - if: {eq: [{ref: /current/before/output/status}, healthy]}
+                then: [signal, after]

@@ -1,0 +1,165 @@
+schema_version: 1
+id: fault-kill-pause-continuous-scale-down
+engine_policy: isolated
+tasks:
+  before: &schedulers {operation_id: rank.schedulers}
+  layout: {operation_id: benchmark.rank_layout, arguments: {rows: {ref: /current/before/output/rows}}}
+  initial:
+    operation_id: ft.wait_topology
+    arguments: {states: {ref: /current/layout/output/healthy}, wait_seconds: 120}
+  baseline: &generate
+    operation_id: inference.generate
+    arguments: {dp_rank: &primary {ref: /current/layout/output/ranks/0},
+                text: &prompt "Count upward slowly, writing one integer per line.", max_new_tokens: 10, temperature: 0}
+  stream:
+    operation_id: stream.start
+    arguments: {dp_rank: *primary, text: *prompt, max_new_tokens: 400, ignore_eos: true}
+  decode: {operation_id: stream.await_tokens, arguments: {handle_id: &handle {ref: /current/stream/output/handle_id}, min_tokens: 1}, timeout: 60}
+  kill: {operation_id: rank.kill_group, arguments: {dp_rank: &victim {ref: /item/victim/dp_rank}}}
+  incident: {operation_id: ft.wait_topology, arguments: {states: {ref: /item/incident}, wait_seconds: 120}}
+  close: {operation_id: stream.close, arguments: {handle_id: *handle}}
+  schedulers: *schedulers
+  blocked: *generate
+  submit: {operation_id: ft.submit_scale_down, arguments: {removed_dp_ranks: [*victim]}}
+  recovered:
+    operation_id: ft.wait_topology
+    arguments: {states: {ref: /item/recovered}, request_id: {ref: /current/submit/output/request_id}, wait_seconds: 180}
+  survivor: *generate
+  last_schedulers: *schedulers
+
+criteria:
+  repeated_loss_possible: &enough
+    ge: [{count: {ref: /runs/layout/0/output/ranks}}, 3]
+  initial_ready: &ready
+    and:
+      - {eq: [{ref: /runs/initial/0/output/matched}, true]}
+      - {eq: [{ref: /runs/initial/0/output/states}, {ref: /runs/layout/0/output/healthy}]}
+      - {eq: [{ref: /runs/before/0/output/count}, {count: {ref: /runs/layout/0/output/rows}}]}
+      - {eq: [{ref: /runs/before/0/output/rows}, {ref: /runs/layout/0/output/rows}]}
+  baseline_routed: &baseline
+    and:
+      - {eq: [{ref: /runs/baseline/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/baseline/0/output/dp_rank}, {ref: /runs/layout/0/output/ranks/0}]}
+      - {eq: [{count: {ref: /runs/baseline/0/output/output_ids}}, 10]}
+  streams_opened: &opened
+    jq: |
+      if (.runs.stream | length) == 0 or any(.runs.stream[]; .output == null) then null else
+        all(.runs.stream[].output;
+          .status_code == 200 and .content_type == "text/event-stream" and .handle_id != null)
+      end
+  decoding_before_fault: &decoding
+    jq: |
+      def rounds: map(first(.flow_path[] | select(.[0] == "for_each"))[1]);
+      .runs as $r | $r.layout[0].output.ranks[0] as $primary |
+      if $primary == null or ($r.decode | length) == 0 or ($r.decode | rounds) != ($r.stream | rounds) or
+         any(($r.stream[], $r.decode[]); .output == null) then null else
+        all(range($r.stream | length); . as $i |
+          $r.stream[$i].output as $s | $r.decode[$i].output as $d |
+          $d.rid == $s.rid and $d.rid_consistent == true and $d.dp_rank == $primary and
+          $d.completion_tokens > 0 and $d.completion_tokens < 400 and $d.ended == false and
+          $d.error == null and $d.finish_type == null)
+      end
+  fault_observed: &fault
+    jq: |
+      def rounds: map(first(.flow_path[] | select(.[0] == "for_each"))[1]);
+      .runs as $r | $r.layout[0].output.rounds as $plan | ($r.stream | rounds) as $seen |
+      if $plan == null or $seen == [] or any(($r.stream, $r.kill, $r.incident, $r.close, $r.schedulers);
+          rounds != $seen or any(.[]; .output == null)) then null else
+        all(range($seen | length); . as $i | $plan[$seen[$i]] as $step |
+          $r.kill[$i].output as $k | $r.incident[$i].output as $ft | $r.schedulers[$i].output as $ps |
+          $k.signal == "SIGKILL" and $k.dp_rank == $step.victim.dp_rank and
+          $k.rows == $step.victim_rows and
+          $ft.matched == true and $ft.states == $step.incident and
+          $r.close[$i].output.handle_id == $r.stream[$i].output.handle_id and
+          $ps.count == ($step.remaining_rows | length) and $ps.rows == $step.remaining_rows)
+      end
+  admission_paused: &paused
+    jq: |
+      if (.runs.blocked | length) == 0 or any(.runs.blocked[]; .output == null) then null else
+        all(.runs.blocked[].output; .status_code == 503 and .error_kind == "paused")
+      end
+  controls_accepted: &accepted
+    jq: |
+      .runs as $r | $r.layout[0].output.rounds as $plan | [$r.submit[].output.request_id] as $ids |
+      if $plan == null or ($ids | length) == 0 or any($r.submit[]; .output == null) then null else
+        ($ids | unique | length) == ($ids | length) and
+        all($r.submit[]; . as $s | first(.flow_path[] | select(.[0] == "for_each"))[1] as $round |
+          $s.arguments.removed_dp_ranks == [$plan[$round].victim.dp_rank] and
+          $s.output.status_code == 202 and ($s.output.request_id | type) == "string" and
+          $s.output.acknowledged_request_id == $s.output.request_id)
+      end
+  topology_restored: &restored
+    jq: |
+      def rounds: map(first(.flow_path[] | select(.[0] == "for_each"))[1]);
+      .runs as $r | $r.layout[0].output.rounds as $plan | ($r.submit | rounds) as $seen |
+      if $plan == null or $seen == [] or ($r.recovered | rounds) != $seen or
+         any(($r.submit[], $r.recovered[]); .output == null) then null else
+        all(range($seen | length); . as $i | $r.recovered[$i].output as $ft |
+          $ft.matched == true and $ft.ft_error == null and
+          $ft.last_ft_request_id == $r.submit[$i].output.request_id and
+          $ft.states == $plan[$seen[$i]].recovered)
+      end
+  survivor_tokens:
+    jq: |
+      .runs as $r | $r.baseline[0].output as $base |
+      if $base == null or ($r.survivor | length) == 0 or any($r.survivor[]; .output == null) then null else
+        all($r.survivor[].output;
+          .status_code == 200 and .dp_rank == $base.dp_rank and .output_ids == $base.output_ids)
+      end
+  all_rounds_observed:
+    jq: |
+      .runs as $r | $r.layout[0].output.rounds as $rounds |
+      if $rounds == null then null
+      elif all([$r.stream, $r.decode, $r.kill, $r.incident, $r.close, $r.schedulers,
+                $r.blocked, $r.submit, $r.recovered, $r.survivor][];
+               length == ($rounds | length) and all(.[]; has("output"))) then true
+      else null end
+  last_rank_owns_original_workers:
+    jq: |
+      .runs as $r | $r.last_schedulers[0].output as $ps | $r.layout[0].output.rounds[-1].remaining_rows as $expected |
+      if $ps == null or $expected == null then null else
+        $ps.count == ($expected | length) and $ps.rows == $expected
+      end
+
+flow:
+  - before
+  - layout
+  - if: *enough
+    then:
+      - initial
+      - if: *ready
+        then: baseline
+  - if: {and: [*enough, *ready, *baseline]}
+    then:
+      - for_each:
+          in: {ref: /current/layout/output/rounds}
+          do:
+            # A new stream is admitted only after the preceding survivor completed and matched its baseline.
+            if:
+              jq: |
+                .runs as $r | $r.baseline[0].output as $base |
+                ($r.stream | length) == ($r.survivor | length) and
+                all($r.survivor[].output;
+                  .status_code == 200 and .dp_rank == $base.dp_rank and .output_ids == $base.output_ids)
+            then:
+              - stream
+              - if: *opened
+                then: decode
+              - if: {and: [*opened, *decoding]}
+                then:
+                  - kill
+                  - incident
+                  - close
+                  - schedulers
+                  - if: *fault
+                    then:
+                      - blocked
+                      - if: *paused
+                        then:
+                          - submit
+                          - if: *accepted
+                            then:
+                              - recovered
+                              - if: *restored
+                                then: survivor
+      - last_schedulers

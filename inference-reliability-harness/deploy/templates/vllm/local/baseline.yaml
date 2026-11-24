@@ -1,0 +1,7 @@
+# Single-host vLLM with a local model in the launch working directory.
+adapter: linux
+operation_adapter: http
+launch:
+  endpoint: http://127.0.0.1:8000
+  argv: [vllm, serve, ./model, --host, 127.0.0.1, --port, "8000"]
+ready: {path: /health, status_code: 200, timeout: 360}

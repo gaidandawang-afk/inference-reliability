@@ -1,0 +1,150 @@
+schema_version: 1
+id: c4-disconnect-resource-soak
+engine_policy: require_ready
+tasks:
+  configuration:
+    operation_id: kernel.value
+    arguments:
+      value:
+        duration_seconds: 120
+        rss_growth_bytes: 1073741824
+        fd_growth: 16
+        thread_growth: 8
+    timeout: 60
+  warm:
+    operation_id: stream.start
+    arguments:
+      text: Warmup. Continue counting 1, 2, 3,
+      max_new_tokens: 64
+      ignore_eos: true
+    timeout: 180
+  warm_end:
+    operation_id: stream.collect
+    arguments:
+      handle_id:
+        ref: /current/warm/output/handle_id
+    timeout: 240
+  baseline:
+    operation_id: harness.process.sample
+    arguments: {}
+    timeout: 60
+  profile:
+    operation_id: harness.process.sample
+    arguments: {}
+    timeout: 60
+  begin:
+    operation_id: kernel.clock
+    arguments: {}
+    timeout: 60
+  tick:
+    operation_id: kernel.clock
+    arguments: {}
+    timeout: 60
+  settle:
+    operation_id: kernel.sleep
+    arguments:
+      seconds: 1
+    timeout: 60
+  drain:
+    operation_id: inference.metrics
+    arguments: {}
+    timeout: 60
+  long:
+    operation_id: stream.start
+    arguments:
+      text: 'Continue the integer sequence: 1, 2, 3,'
+      max_new_tokens: 1024
+      ignore_eos: true
+    timeout: 180
+  short:
+    operation_id: stream.start
+    arguments:
+      text: 'Continue the alphabet: A, B, C,'
+      max_new_tokens: 8
+      ignore_eos: true
+    timeout: 180
+  short_end:
+    operation_id: stream.collect
+    arguments:
+      handle_id:
+        ref: /current/short/output/handle_id
+    timeout: 240
+  live:
+    operation_id: stream.await_tokens
+    arguments:
+      handle_id:
+        ref: /current/long/output/handle_id
+      min_tokens: 8
+    timeout: 90
+  close:
+    operation_id: stream.close
+    arguments:
+      handle_id:
+        ref: /current/long/output/handle_id
+    timeout: 60
+flow:
+- configuration
+- repeat:
+    count: 3
+    do:
+    - warm
+    - warm_end
+- repeat:
+    until:
+      jq: (.current.drain.output // error("missing metrics")) as $m | ($m.running|length)>0 and ($m.waiting|length)>0
+        and all($m.running[]; .value==0) and all($m.waiting[]; .value==0)
+    max: 30
+    do:
+    - settle
+    - drain
+- baseline
+- begin
+- repeat:
+    until:
+      jq: .current.tick.output.monotonic_seconds - .current.begin.output.monotonic_seconds >= .current.configuration.output.duration_seconds
+    max: 10000
+    do:
+    - long
+    - live
+    - close
+    - short
+    - short_end
+    - repeat:
+        until:
+          jq: (.current.drain.output // error("missing metrics")) as $m | ($m.running|length)>0 and ($m.waiting|length)>0
+            and all($m.running[]; .value==0) and all($m.waiting[]; .value==0)
+        max: 30
+        do:
+        - settle
+        - drain
+    - profile
+    - tick
+criteria:
+  disconnect_target:
+    jq: . as $r | if ($r.runs.long|length)==0 or ($r.runs.live|length)!=($r.runs.long|length) or ($r.runs.close|length)!=($r.runs.long|length)
+      then error("missing lifecycle observation") else all(range(0;$r.runs.long|length); . as $i | $r.runs.live[$i].output
+      as $o | $o.rid == $r.runs.long[$i].output.rid and $o.rid_consistent and $o.error==null and $o.completion_tokens>=8
+      and $o.completion_tokens<1024 and $o.finish_type==null and ($o.ended|not) and $r.runs.close[$i].output.handle_id==$r.runs.long[$i].output.handle_id)
+      end
+  warmup_complete:
+    jq: ' .runs.warm as $s | .runs.warm_end as $e | if ($s|length)==0 or ($s|length)!=($e|length) or any($e[]; .output
+      == null) or any($s[]; .output == null) then error("missing stream observation") else all(range(0; $e|length);
+      . as $i | $e[$i].output as $o | $s[$i].output.status_code == 200 and $o.rid == $s[$i].output.rid and $o.rid_consistent
+      and $o.done and $o.ended and $o.error == null and $o.finish_type == "length" and $o.completion_tokens == 64)
+      end'
+  short_complete:
+    jq: ' .runs.short as $s | .runs.short_end as $e | if ($s|length)==0 or ($s|length)!=($e|length) or any($e[];
+      .output == null) or any($s[]; .output == null) then error("missing stream observation") else all(range(0;
+      $e|length); . as $i | $e[$i].output as $o | $s[$i].output.status_code == 200 and $o.rid == $s[$i].output.rid
+      and $o.rid_consistent and $o.done and $o.ended and $o.error == null and $o.finish_type == "length" and $o.completion_tokens
+      == 8) end'
+  duration:
+    jq: (.runs.tick[-1].output.monotonic_seconds // error("missing end clock")) - (.runs.begin[0].output.monotonic_seconds
+      // error("missing start clock")) >= (.runs.configuration[0].output.duration_seconds // error("missing duration"))
+  resource_budget:
+    jq: .runs.baseline[0].output as $b | .runs.configuration[0].output as $c | if $b==null or (.runs.profile|length)<2
+      or (.runs.profile|length)!=(.runs.tick|length) or (.runs.profile|length)!=(.runs.short_end|length) or any(.runs.profile[];
+      .output == null) then error("missing resource sample") else all(.runs.profile[]; .output as $p | $p.pgid==$b.pgid
+      and $p.rss_bytes <= $b.rss_bytes+$c.rss_growth_bytes and $p.fds <= $b.fds+$c.fd_growth and $p.threads <= $b.threads+$c.thread_growth
+      and all($b.processes[]; . as $old | any($p.processes[]; .pid==$old.pid and .start_time==$old.start_time)))
+      end

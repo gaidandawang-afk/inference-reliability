@@ -1,0 +1,48 @@
+adapter: linux
+operation_adapter: vllm
+launch:
+  container: reliability-vllm-load-20261122
+  endpoint: http://{container_ip}:6357
+  git_commit: 3f8d42c81fe8d3842a9e05c9f5d98290b7f79736
+  cwd: /opt/vllm-revisions/{git_commit}
+  env:
+    PYTHONPATH: /opt/vllm-revisions/{git_commit}
+    PYTHONDONTWRITEBYTECODE: '1'
+    SPT_NOENV: '1'
+    CUDA_VISIBLE_DEVICES: 6,7
+    RAY_DEDUP_LOGS: '0'
+    TMPDIR: /tmp/reliability-calibrated-20261123
+  argv:
+  - python3
+  - -m
+  - vllm.entrypoints.openai.api_server
+  - --model
+  - /model
+  - --served-model-name
+  - meta-llama/Meta-Llama-3-8B
+  - --host
+  - 0.0.0.0
+  - --port
+  - '6357'
+  - --distributed-executor-backend
+  - ray
+  - --tensor-parallel-size
+  - '1'
+  - --pipeline-parallel-size
+  - '2'
+  - --dtype
+  - half
+  - --max-model-len
+  - '4096'
+  - --gpu-memory-utilization
+  - '0.4'
+  - --chat-template
+  - examples/template_chatml.jinja
+  - --max-num-seqs
+  - '8'
+  - --num-gpu-blocks-override
+  - '360'
+ready:
+  path: /health
+  status_code: 200
+  timeout: 600

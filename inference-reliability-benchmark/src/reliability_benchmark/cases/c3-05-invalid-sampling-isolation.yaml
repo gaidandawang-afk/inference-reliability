@@ -1,0 +1,85 @@
+# 一条非法采样请求只产生局部错误
+schema_version: 1
+id: c3-05-invalid-sampling-isolation
+engine_policy: require_ready
+tasks:
+  witness:
+    operation_id: stream.start
+    arguments: {text: "Continue the integer sequence: 1, 2, 3,", max_new_tokens: 256, ignore_eos: true}
+    timeout: 60
+  witness_live:
+    operation_id: stream.await_tokens
+    arguments: {handle_id: {ref: /current/witness/output/handle_id}, min_tokens: 8}
+    timeout: 90
+  invalid:
+    operation_id: harness.net.http_request
+    arguments:
+      method: POST
+      path: /generate
+      body:
+        text: "Continue the alphabet: A, B, C,"
+        rid: c3-05-invalid
+        sampling_params: {temperature: -1, max_new_tokens: 4, ignore_eos: true}
+    timeout: 120
+  repair:
+    operation_id: harness.net.http_request
+    arguments:
+      method: POST
+      path: /generate
+      body:
+        text: "Continue the alphabet: A, B, C,"
+        rid: c3-05-repair
+        sampling_params: {temperature: 0, max_new_tokens: 4, ignore_eos: true}
+    timeout: 120
+  witness_end:
+    operation_id: stream.collect
+    arguments: {handle_id: {ref: /current/witness/output/handle_id}}
+    timeout: 180
+flow:
+  - witness
+  - witness_live
+  -
+    if:
+      and:
+        - {eq: [{ref: /runs/witness_live/0/output/rid_consistent}, true]}
+        - {eq: [{ref: /runs/witness_live/0/output/rid}, {ref: /runs/witness/0/output/rid}]}
+        - {eq: [{ref: /runs/witness_live/0/output/error}, null]}
+        - {eq: [{ref: /runs/witness_live/0/output/finish_type}, null]}
+        - {eq: [{ref: /runs/witness_live/0/output/ended}, false]}
+        - {ge: [{ref: /runs/witness_live/0/output/completion_tokens}, 8]}
+        - {lt: [{ref: /runs/witness_live/0/output/completion_tokens}, 256]}
+    then:
+      - invalid
+      - repair
+      - witness_end
+criteria:
+  witness_live_integrity:
+    and:
+      - {eq: [{ref: /runs/witness_live/0/output/rid}, {ref: /runs/witness/0/output/rid}]}
+      - {eq: [{ref: /runs/witness_live/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/witness_live/0/output/error}, null]}
+  witness_open:
+    and:
+      - {eq: [{ref: /runs/witness/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/witness/0/output/content_type}, text/event-stream]}
+  invalid_rejected:
+    jq: >-
+      (.runs.invalid[0].output // error("request not observed")) as $r | ($r.status_code == 400 and (($r.body.error.message? // "") | tostring | ascii_downcase | contains("temperature")))
+  repair_complete:
+    and:
+      - {eq: [{ref: /runs/repair/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/repair/0/output/body/meta_info/id}, c3-05-repair]}
+      - {eq: [{ref: /runs/repair/0/output/body/meta_info/finish_reason/type}, length]}
+      - {eq: [{ref: /runs/repair/0/output/body/meta_info/completion_tokens}, 4]}
+  witness_complete:
+    and:
+      -
+        and:
+          - {eq: [{ref: /runs/witness_end/0/output/rid}, {ref: /runs/witness/0/output/rid}]}
+          - {eq: [{ref: /runs/witness_end/0/output/rid_consistent}, true]}
+          - {eq: [{ref: /runs/witness_end/0/output/done}, true]}
+          - {eq: [{ref: /runs/witness_end/0/output/ended}, true]}
+          - {eq: [{ref: /runs/witness_end/0/output/error}, null]}
+      - {eq: [{ref: /runs/witness_end/0/output/finish_type}, length]}
+      - {eq: [{ref: /runs/witness_end/0/output/completion_tokens}, 256]}
+

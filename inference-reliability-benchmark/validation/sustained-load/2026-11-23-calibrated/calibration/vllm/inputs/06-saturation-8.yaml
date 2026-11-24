@@ -1,0 +1,94 @@
+schema_version: 1
+id: calibration-saturation-8
+metadata:
+  experiment: fixed-input-observation
+  phase:
+    name: saturation-8
+    duration_seconds: 60
+    requests_per_second: 8
+    max_new_tokens: 512
+    concurrency: 64
+    request_timeout_seconds: 120
+engine_policy: require_ready
+tasks:
+  load:
+    operation_id: inference.load.start
+    arguments:
+      duration_seconds: 60
+      requests_per_second: 8
+      max_new_tokens: 512
+      concurrency: 64
+      request_timeout_seconds: 120
+      source: small_text
+      pattern: constant_rate
+    timeout: 30
+  sample:
+    operation_id: harness.resources.sample
+    arguments:
+      paths:
+      - /tmp/reliability-load-20261123
+      gpu_ids:
+      - '6'
+      - '7'
+      exclusive_cgroup: true
+      exclusive_netns: true
+    timeout: 120
+  pressure:
+    operation_id: inference.metrics
+    arguments: {}
+    timeout: 30
+  status:
+    operation_id: inference.load.status
+    arguments: &id001
+      handle_id:
+        ref: /current/load/output/handle_id
+    timeout: 30
+  spacing:
+    operation_id: kernel.sleep
+    arguments:
+      seconds: 1
+    timeout: 30
+  load_end:
+    operation_id: inference.load.collect
+    arguments: *id001
+    timeout: 240
+  settle:
+    operation_id: kernel.sleep
+    arguments:
+      seconds: 5
+    timeout: 35
+  drain_spacing:
+    operation_id: kernel.sleep
+    arguments:
+      seconds: 1
+    timeout: 30
+  drain:
+    operation_id: inference.metrics
+    arguments: {}
+    timeout: 30
+flow:
+- sample
+- load
+- repeat:
+    until:
+      ref: /current/status/output/finished
+    max: 245
+    do:
+    - sample
+    - pressure
+    - spacing
+    - status
+- load_end
+- repeat:
+    until:
+      jq: .current.drain.output as $m | ($m.running|length)>0 and ($m.waiting|length)>0
+        and all($m.running[];.value==0) and all($m.waiting[];.value==0)
+    max: 120
+    do:
+    - drain_spacing
+    - drain
+- settle
+- sample
+criteria:
+  observations_collected:
+    jq: .runs.load_end[0].output != null and .runs.drain[0].output != null

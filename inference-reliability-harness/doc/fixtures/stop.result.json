@@ -1,0 +1,32 @@
+{
+  "record": {
+    "record_version": 1,
+    "run_id": "test-run",
+    "case_id": "stop-with-missing-output",
+    "criteria": {
+      "prior_ok": {"eq": [{"ref": "/runs/prior/0/output"}, 2]},
+      "last_ok": {"eq": [{"ref": "/runs/last/0/output"}, 2]}
+    },
+    "rounds": {},
+    "runs": {
+      "prior": [{
+        "execution_id": "t0", "task_id": "prior", "flow_path": [["sequence", 0]],
+        "operation_id": "fixture.read", "implementation": {"id": "fixture.read.v1", "kind": "mock"},
+        "arguments": {}, "attempts": [{"status": "ok"}], "output": 2
+      }],
+      "last": [{
+        "execution_id": "t1", "task_id": "last", "flow_path": [["sequence", 1]],
+        "operation_id": "fixture.raise", "implementation": {"id": "fixture.raise.v1", "kind": "mock"},
+        "arguments": {},
+        "attempts": [{"status": "error", "error": {"code": "operation_error", "message": "fixture failure"}}],
+        "error": {"code": "operation_error", "message": "fixture failure"}
+      }]
+    },
+    "error": {"stage": "execution", "code": "operation_error", "message": "fixture failure", "execution_id": "t1"},
+    "criterion_results": {
+      "prior_ok": {"value": true},
+      "last_ok": {"value": null, "reason": "missing /runs/last/0/output"}
+    }
+  },
+  "verdict": null
+}

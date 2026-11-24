@@ -1,0 +1,71 @@
+# 同一活动 ID 的第二个提交不得取得请求所有权
+schema_version: 1
+id: c3-06-live-rid-collision
+engine_policy: require_ready
+tasks:
+  owner:
+    operation_id: stream.start
+    arguments: {text: "Continue the integer sequence: 1, 2, 3,", max_new_tokens: 1024, ignore_eos: true}
+    timeout: 60
+  owner_live:
+    operation_id: stream.await_tokens
+    arguments: {handle_id: {ref: /current/owner/output/handle_id}, min_tokens: 8}
+    timeout: 90
+  collision:
+    operation_id: harness.net.http_request
+    arguments:
+      method: POST
+      path: /generate
+      body:
+        text: "Continue the alphabet: A, B, C,"
+        rid: {ref: /current/owner/output/rid}
+        sampling_params: {temperature: 0, max_new_tokens: 4, ignore_eos: true}
+    timeout: 120
+  cancel:
+    operation_id: stream.abort
+    arguments: {rid: {ref: /current/owner/output/rid}}
+    timeout: 15
+  owner_end:
+    operation_id: stream.collect
+    arguments: {handle_id: {ref: /current/owner/output/handle_id}}
+    timeout: 180
+flow:
+  - owner
+  - owner_live
+  -
+    if:
+      and:
+        - {eq: [{ref: /runs/owner_live/0/output/rid_consistent}, true]}
+        - {eq: [{ref: /runs/owner_live/0/output/rid}, {ref: /runs/owner/0/output/rid}]}
+        - {eq: [{ref: /runs/owner_live/0/output/error}, null]}
+        - {eq: [{ref: /runs/owner_live/0/output/finish_type}, null]}
+        - {eq: [{ref: /runs/owner_live/0/output/ended}, false]}
+        - {ge: [{ref: /runs/owner_live/0/output/completion_tokens}, 8]}
+        - {lt: [{ref: /runs/owner_live/0/output/completion_tokens}, 1024]}
+    then:
+      - collision
+      - cancel
+      - owner_end
+criteria:
+  owner_live_integrity:
+    and:
+      - {eq: [{ref: /runs/owner_live/0/output/rid}, {ref: /runs/owner/0/output/rid}]}
+      - {eq: [{ref: /runs/owner_live/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/owner_live/0/output/error}, null]}
+  owner_open:
+    and: [{eq: [{ref: /runs/owner/0/output/status_code}, 200]}, {eq: [{ref: /runs/owner/0/output/content_type}, text/event-stream]}]
+  cancel_ack: {eq: [{ref: /runs/cancel/0/output/status_code}, 200]}
+  owner_terminal:
+    and:
+      - {eq: [{ref: /runs/owner_end/0/output/rid}, {ref: /runs/owner/0/output/rid}]}
+      - {eq: [{ref: /runs/owner_end/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/owner_end/0/output/done}, true]}
+      - {eq: [{ref: /runs/owner_end/0/output/ended}, true]}
+      - {eq: [{ref: /runs/owner_end/0/output/error}, null]}
+  abort_observed:
+    jq: >-
+      (.runs.owner_end[0].output // error("no terminal observation")) as $e | if $e.finish_type == "length" and $e.completion_tokens == 1024 then error("natural finish won or cancellation had no effect; overlap unproven") else ($e.finish_type == "abort" and $e.completion_tokens >= .runs.owner_live[0].output.completion_tokens and $e.completion_tokens < 1024) end
+  collision_rejected:
+    jq: >-
+      (.runs.owner_end[0].output // error("owner terminal missing")) as $e | if $e.finish_type == "length" and $e.completion_tokens == 1024 and .runs.collision[0].output.status_code == 200 then error("sequential reuse is possible") else ((.runs.collision[0].output // error("request not observed")) as $r | ($r.status_code == 400 and (($r.body.error.message? // "") | tostring | ascii_downcase | contains("duplicate request id")))) end
+

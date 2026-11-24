@@ -1,0 +1,756 @@
+schema_version: 1
+id: authored-sustained-stability
+metadata:
+  scoring:
+    criteria:
+    - host_memory
+    - cpu
+    - descriptors
+    - tasks
+    - storage
+    - storage_io
+    - network
+    - device_memory
+    - shared_memory
+    - mappings
+    - kernel_memory
+    - conntrack
+    - device_transfer
+    - ttft
+    - latency
+    - output_gap
+    - delivery
+    - backlog
+engine_policy: require_ready
+tasks:
+  configuration:
+    operation_id: kernel.value
+    arguments:
+      value:
+        duration_seconds: 210
+        warmup_seconds: 30
+        baseline_seconds: 60
+        scoring_seconds: 120
+        sample_seconds: 1
+        window_seconds: 10
+        baseline_windows: 6
+        consecutive_windows: 3
+        settle_seconds: 30
+        min_requests_per_window: 3
+        ttft_seconds: 10
+        latency_seconds: 20
+        output_gap_seconds: 10
+        max_inflight: 8
+        max_oldest_seconds: 15
+        sustained_seconds: 30
+        network_queue_bytes: 4194304
+        network_idle_growth_bytes: 1048576
+        failure_fraction: 0
+        max_send_delay_seconds: 5
+        budgets:
+          host_memory_bytes: null
+          cpu_cores: null
+          fd_count: null
+          task_count: null
+          disk_bytes: null
+          disk_inodes: null
+          device_memory_bytes: null
+          mapping_count: null
+          conntrack_count: null
+          shared_memory_bytes: null
+          kernel_memory_bytes: null
+        resource_specs:
+          host_memory:
+            metric: anonymous_memory_bytes
+            counter: false
+            max_growth: 1073741824
+            budget: null
+          host_total:
+            metric: host_memory_bytes
+            counter: false
+            max_growth: null
+            budget: host_memory_bytes
+          cpu:
+            metric: cpu_seconds
+            counter: true
+            factor: 5
+            delta: null
+            budget: cpu_cores
+          descriptors:
+            metric: fd_count
+            counter: false
+            max_growth: 64
+            budget: fd_count
+          tasks:
+            metric: task_count
+            counter: false
+            max_growth: 32
+            budget: task_count
+          storage:
+            metric: disk_bytes
+            counter: false
+            max_growth: 1073741824
+            budget: disk_bytes
+          storage_inodes:
+            metric: disk_inodes
+            counter: false
+            max_growth: 1024
+            budget: disk_inodes
+          storage_io:
+            metric: io_write_bytes
+            counter: true
+            factor: 10
+            delta: 10485760
+            budget: null
+          storage_read:
+            metric: io_read_bytes
+            counter: true
+            factor: 10
+            delta: 10485760
+            budget: null
+          storage_write_operations:
+            metric: io_write_operations
+            counter: true
+            factor: 10
+            delta: 1000
+            budget: null
+          storage_read_operations:
+            metric: io_read_operations
+            counter: true
+            factor: 10
+            delta: 1000
+            budget: null
+          network:
+            metric: network_other_tx_bytes
+            counter: true
+            factor: 10
+            delta: 1048576
+            budget: null
+          network_receive:
+            metric: network_other_rx_bytes
+            counter: true
+            factor: 10
+            delta: 1048576
+            budget: null
+          network_loopback_send:
+            metric: network_loopback_tx_bytes
+            counter: true
+            factor: 10
+            delta: 1048576
+            budget: null
+          network_loopback_receive:
+            metric: network_loopback_rx_bytes
+            counter: true
+            factor: 10
+            delta: 1048576
+            budget: null
+          network_buffer:
+            metric: tcp_queue_bytes
+            counter: false
+            max_growth: null
+            budget: null
+          network_udp:
+            metric: udp_memory_bytes
+            counter: false
+            max_growth: null
+            budget: null
+          device_memory:
+            metric: device_memory_bytes
+            counter: false
+            max_growth: null
+            budget: null
+          shared_memory:
+            metric: shared_memory_bytes
+            counter: false
+            max_growth: 134217728
+            budget: shared_memory_bytes
+          mappings:
+            metric: mapping_count
+            counter: false
+            max_growth: null
+            budget: null
+          kernel_memory:
+            metric: kernel_memory_bytes
+            counter: false
+            max_growth: 134217728
+            budget: kernel_memory_bytes
+          conntrack:
+            metric: conntrack_count
+            counter: false
+            max_growth: 1024
+            budget: conntrack_count
+          device_transfer:
+            metric: device_tx_bytes
+            counter: true
+            factor: 10
+            delta: 1073741824
+            budget: null
+          device_receive:
+            metric: device_rx_bytes
+            counter: true
+            factor: 10
+            delta: 1073741824
+            budget: null
+        paths:
+        - /tmp/reliability-load-20261123
+        gpu_ids:
+        - '6'
+        - '7'
+        exclusive_cgroup: true
+        exclusive_netns: true
+  idle_before:
+    operation_id: harness.resources.sample
+    arguments:
+      paths:
+        ref: /current/configuration/output/paths
+      gpu_ids:
+        ref: /current/configuration/output/gpu_ids
+      exclusive_cgroup:
+        ref: /current/configuration/output/exclusive_cgroup
+      exclusive_netns:
+        ref: /current/configuration/output/exclusive_netns
+    timeout: 30
+  load:
+    operation_id: inference.load.start
+    arguments:
+      source: small_text
+      pattern: constant_rate
+      duration_seconds:
+        ref: /current/configuration/output/duration_seconds
+      requests_per_second: 1
+      concurrency: 16
+      max_new_tokens: 64
+      request_timeout_seconds: 30
+    timeout: 30
+  sample:
+    operation_id: harness.resources.sample
+    arguments:
+      paths:
+        ref: /current/configuration/output/paths
+      gpu_ids:
+        ref: /current/configuration/output/gpu_ids
+      exclusive_cgroup:
+        ref: /current/configuration/output/exclusive_cgroup
+      exclusive_netns:
+        ref: /current/configuration/output/exclusive_netns
+    timeout: 30
+    on_error: continue
+  status:
+    operation_id: inference.load.status
+    arguments:
+      handle_id:
+        ref: /current/load/output/handle_id
+    timeout: 10
+  checkpoint:
+    operation_id: kernel.transform
+    arguments:
+      value:
+        status:
+          ref: /current/status
+        sample:
+          ref: /current/sample
+        baseline_processes:
+          ref: /current/idle_before/output/processes
+        end_at:
+          ref: /current/load/output/end_at
+      jq: ".status.output.finished or .status.output.now >= .end_at or\n(.sample.output!=null\
+        \ and\n  ([.baseline_processes[]|{pid,start_time}]-[.sample.output.processes[]|{pid,start_time}]|length)>0)"
+  spacing:
+    operation_id: kernel.sleep
+    arguments:
+      seconds:
+        ref: /current/configuration/output/sample_seconds
+  stop:
+    operation_id: inference.load.stop
+    arguments:
+      handle_id:
+        ref: /current/load/output/handle_id
+    timeout: 10
+  sample_end:
+    operation_id: harness.resources.sample
+    arguments:
+      paths:
+        ref: /current/configuration/output/paths
+      gpu_ids:
+        ref: /current/configuration/output/gpu_ids
+      exclusive_cgroup:
+        ref: /current/configuration/output/exclusive_cgroup
+      exclusive_netns:
+        ref: /current/configuration/output/exclusive_netns
+    timeout: 30
+    on_error: continue
+  settle:
+    operation_id: kernel.sleep
+    arguments:
+      seconds:
+        ref: /current/configuration/output/settle_seconds
+  idle_after:
+    operation_id: harness.resources.sample
+    arguments:
+      paths:
+        ref: /current/configuration/output/paths
+      gpu_ids:
+        ref: /current/configuration/output/gpu_ids
+      exclusive_cgroup:
+        ref: /current/configuration/output/exclusive_cgroup
+      exclusive_netns:
+        ref: /current/configuration/output/exclusive_netns
+    timeout: 30
+    on_error: continue
+  status_after:
+    operation_id: inference.load.status
+    arguments:
+      handle_id:
+        ref: /current/load/output/handle_id
+    timeout: 10
+  load_end:
+    operation_id: inference.load.collect
+    arguments:
+      handle_id:
+        ref: /current/load/output/handle_id
+    timeout: 90
+  resource_values:
+    operation_id: kernel.transform
+    arguments:
+      value:
+        config:
+          ref: /current/configuration/output
+        idle_before:
+          ref: /current/idle_before/output
+        samples:
+          ref: /runs/sample
+        sample_end:
+          ref: /current/sample_end
+        idle_after:
+          ref: /current/idle_after
+        origin:
+          ref: /current/load/output/started_at
+      jq: "def mean: if length==0 then null else add/length end;\ndef median: if length==0\
+        \ or any(.[];.==null) then null else sort | length as $n | (.[(($n-1)/2|floor)]+.[($n/2|floor)])/2\
+        \ end;\ndef numeric: type==\"number\";\ndef streak: reduce .[] as $x ({current:0,longest:0};\
+        \ .current=(if $x then .current+1 else 0 end) | .longest=([.longest,.current]|max))\
+        \ | .longest;\ndef held_seconds($points;$limit;$start;$end):\n  reduce range(0;($points|length)-1)\
+        \ as $i ({current:0,longest:0};\n    $points[$i] as $p | $points[$i+1] as\
+        \ $q |\n    (if ($p.at|numeric) and ($q.at|numeric) then [0, ([$q.at,$end]|min)-([$p.at,$start]|max)]|max\
+        \ else 0 end) as $dt |\n    .current=(if ($p.value|numeric) and $p.value>$limit\
+        \ and $p.at!=null and $q.at!=null and $q.at>$p.at\n      then .current+$dt\
+        \ else 0 end) | .longest=([.longest,.current]|max)) | .longest;\ndef summary($points;$counter;$v):\n\
+        \  $v.config as $c | ($v.origin+$c.warmup_seconds) as $begin |\n  ($begin+$c.baseline_seconds)\
+        \ as $score | ($v.origin+$c.duration_seconds) as $end |\n  [range(0;(($c.baseline_seconds+$c.scoring_seconds)/$c.window_seconds|floor))\
+        \ as $w |\n    ($begin+$w*$c.window_seconds) as $a | ($a+$c.window_seconds)\
+        \ as $b |\n    if $counter then\n      [range(1;$points|length) as $i | $points[$i-1]\
+        \ as $p | $points[$i] as $q |\n        select(($p.at|numeric) and ($q.at|numeric)\
+        \ and $q.at>$p.at and ($p.value|numeric) and ($q.value|numeric) and $q.value\
+        \ >= $p.value) |\n        ([0, ([$q.at,$b]|min)-([$p.at,$a]|max)]|max) as\
+        \ $overlap |\n        {seconds:$overlap, amount:(($q.value-$p.value)*$overlap/($q.at-$p.at))}]\
+        \ as $parts |\n      if ([$parts[].seconds]|add // 0) < $c.window_seconds-0.000001\
+        \ then null\n      else ([$parts[].amount]|add)/$c.window_seconds end\n  \
+        \  else\n      [$points[]|select((.at|numeric) and .at >= $a and .at < $b)|.value]\
+        \ |\n      if length==0 or any(.[];numeric|not) then null else mean end\n\
+        \    end] as $windows |\n  ($windows[:$c.baseline_windows]|median) as $base\
+        \ |\n  [$points[]|select((.at|numeric) and .at >= $score and .at <= $end)|.value]\
+        \ as $scored |\n  (if $counter then [$windows[$c.baseline_windows:][]|select(numeric)]|max\
+        \ else [$scored[]|select(numeric)]|max end) as $peak |\n  {available:($base!=null\
+        \ and all($windows[];numeric) and ($points|length)>1 and all($points[];(.at|numeric)\
+        \ and (.value|numeric) and .value>=0)),\n   baseline:$base, baseline_windows:$windows[:$c.baseline_windows],\
+        \ windows:$windows[$c.baseline_windows:],\n   maximum:$peak, max_growth:(if\
+        \ $counter or $base==null or $peak==null then null else $peak-$base end)};\n\
+        . as $v | .config as $c |\n([.idle_before]+[.samples[].output]+[.sample_end.output])\
+        \ as $raw |\n($v.origin+$c.warmup_seconds+$c.baseline_seconds) as $score |\
+        \ ($v.origin+$c.duration_seconds) as $end |\n([$raw[]|select(.metric_times.cpu_capacity_cores\
+        \ >= $v.origin+$c.warmup_seconds and .metric_times.cpu_capacity_cores < $score)|.metrics.cpu_capacity_cores]|median)\
+        \ as $cores |\n(reduce ($c.resource_specs|to_entries[]) as $spec ({};\n  $spec.value\
+        \ as $d |\n  [$raw[]|{at:.metric_times[$d.metric],value:.metrics[$d.metric]}]\
+        \ as $points |\n  (summary($points;$d.counter;$v)) as $s |\n  (if $spec.key==\"\
+        cpu\" then (if $cores==null then null else $cores*0.5 end) else $d.delta end)\
+        \ as $delta |\n  (if $s.baseline==null then null elif $d.counter and $delta!=null\
+        \ then [$s.baseline*$d.factor,$s.baseline+$delta]|max\n   elif ($d.counter|not)\
+        \ and $d.max_growth!=null then $s.baseline+$d.max_growth else null end) as\
+        \ $threshold |\n  .[$spec.key]=($s+{threshold:$threshold,\n    available:($s.available\
+        \ and (if $d.counter then $threshold!=null else true end)),\n    longest_excess:([$s.windows[]|.!=null\
+        \ and $threshold!=null and .>$threshold]|streak)}))) as $metrics |\n($metrics\
+        \ + {\n  cpu_capacity_cores:$cores,\n  per_process:(reduce [{name:\"descriptors\"\
+        ,field:\"fds\",clock:\"fd_count\",growth:64},{name:\"mappings\",field:\"mapping_count\"\
+        ,clock:\"mapping_count\",growth:256}][] as $d ({};\n    .[$d.name]=[([$raw[].processes[]?|{pid,start_time}]|unique)[]\
+        \ as $id |\n      [$raw[]|. as $r | ([.processes[]?|select(.pid==$id.pid and\
+        \ .start_time==$id.start_time)]|first) as $p |\n        {at:$r.metric_times[$d.clock],value:(if\
+        \ $r.processes==null then null elif $p==null then 0 else $p[$d.field] end)}]\
+        \ as $points |\n      (summary($points;false;$v)) as $s | (if $s.baseline==null\
+        \ then null else $s.baseline+$d.growth end) as $threshold |\n      $s+$id+{threshold:$threshold,longest_excess:([$s.windows[]|.!=null\
+        \ and $threshold!=null and .>$threshold]|streak)}])),\n  per_device:[([$raw[].devices[]?.id]|unique)[]\
+        \ as $id |\n    [$raw[]|([.devices[]?|select(.id==$id)]|first) as $d|{at:$d.monotonic_seconds,value:$d.used_bytes}]\
+        \ as $points |\n    ([$raw[].devices[]?|select(.id==$id)|.total_bytes]|unique)\
+        \ as $sizes |\n    (if ($sizes|length)==1 then $sizes[0] else null end) as\
+        \ $capacity |\n    (summary($points;false;$v)) as $s |\n    (if $capacity==null\
+        \ or $s.baseline==null then null else $s.baseline+([1073741824,$capacity*0.02]|max)\
+        \ end) as $threshold |\n    $s+{id:$id,total_bytes:$capacity,threshold:$threshold,\n\
+        \      longest_excess:([$s.windows[]|.!=null and $threshold!=null and .>$threshold]|streak)}],\n\
+        \  queues:(reduce [{name:\"tcp\",field:\"tcp_queue_bytes\"},{name:\"udp\"\
+        ,field:\"udp_memory_bytes\"}][] as $d ({};\n    [$raw[]|{at:.metric_times[$d.field],value:.metrics[$d.field]}]\
+        \ as $points |\n    .[$d.name]={available:(all($points[];(.at|numeric) and\
+        \ (.value|numeric)) and ($v.idle_after.output.metrics[$d.field]|numeric)\n\
+        \       and $v.idle_after.output.metric_times[$d.field] >= $end+$c.settle_seconds),\n\
+        \      longest_high_seconds:held_seconds($points;$c.network_queue_bytes;$score;$end),\n\
+        \      idle_before:$v.idle_before.metrics[$d.field],idle_after:$v.idle_after.output.metrics[$d.field],\n\
+        \      idle_growth:(if ($v.idle_before.metrics[$d.field]|numeric) and ($v.idle_after.output.metrics[$d.field]|numeric)\n\
+        \        then $v.idle_after.output.metrics[$d.field]-$v.idle_before.metrics[$d.field]\
+        \ else null end)})),\n  continuous:(.idle_before as $b | ($raw+[.idle_after.output])\
+        \ as $all |\n    if $b==null or ($b.processes|length)==0 or any($all[];.==null)\
+        \ then null else\n      all($all[];. as $s | .pgid==$b.pgid and all($b.processes[];.\
+        \ as $p | any($s.processes[];.pid==$p.pid and .start_time==$p.start_time)))\
+        \ end)\n})\n"
+  service_values:
+    operation_id: kernel.transform
+    arguments:
+      value:
+        config:
+          ref: /current/configuration/output
+        load:
+          ref: /current/load_end/output
+        statuses:
+          ref: /runs/status
+        origin:
+          ref: /current/load/output/started_at
+        status_after:
+          ref: /current/status_after
+      jq: "def quantile($p): if length==0 then null else sort | .[((length*$p|ceil)-1)|if\
+        \ .<0 then 0 else . end] end;\ndef median: if length==0 or any(.[];.==null)\
+        \ then null else sort | length as $n | (.[(($n-1)/2|floor)]+.[($n/2|floor)])/2\
+        \ end;\ndef streak: reduce .[] as $x ({current:0,longest:0}; .current=(if\
+        \ $x then .current+1 else 0 end) | .longest=([.longest,.current]|max)) | .longest;\n\
+        def complete: .sent_at!=null and .status_code==200 and .rid!=null and .rid_consistent\
+        \ and .done and .ended and .error==null and .finish_type==\"length\" and .completion_tokens==.budget;\n\
+        . as $v | .config as $c | ($v.origin+$c.warmup_seconds) as $begin |\n($begin+$c.baseline_seconds)\
+        \ as $score | ($v.origin+$c.duration_seconds) as $end |\n[.load.requests[]\
+        \ | {at:.scheduled_at,complete:complete,\n  ttft:(if .sent_at!=null and .first_output_at!=null\
+        \ then .first_output_at-.sent_at else null end),\n  latency:(if complete then\
+        \ .end_at-.sent_at else null end),\n  output_gap:(if (.output_events|length)==0\
+        \ or .end_at==null then null else\n    [.output_events[].at,.end_at] as $times\
+        \ | [range(1;$times|length) as $i|$times[$i]-$times[$i-1]]|max end)}] as $requests\
+        \ |\n(reduce [{key:\"ttft\",delta:0.5},{key:\"latency\",delta:2},{key:\"output_gap\"\
+        ,delta:0.5}][] as $d ({};\n  [range(0;(($c.baseline_seconds+$c.scoring_seconds)/$c.window_seconds|floor))\
+        \ as $w |\n    [$requests[]|select(.at >= $begin+$w*$c.window_seconds and\
+        \ .at < $begin+($w+1)*$c.window_seconds)|.[$d.key]|select(.!=null)] |\n  \
+        \  if length<$c.min_requests_per_window then null else quantile(0.95) end]\
+        \ as $windows |\n  ($windows[:$c.baseline_windows]|median) as $base |\n  (if\
+        \ $base==null then null else [$base*2,$base+$d.delta]|max end) as $threshold\
+        \ |\n  .[$d.key]={available:($base!=null and all($windows[];.!=null)),baseline:$base,threshold:$threshold,\n\
+        \    baseline_windows:$windows[:$c.baseline_windows],windows:$windows[$c.baseline_windows:],\n\
+        \    maximum:([$requests[]|.[$d.key]|select(.!=null)]|max),\n    longest_excess:([$windows[$c.baseline_windows:][]|.!=null\
+        \ and $threshold!=null and .>$threshold]|streak)})) as $timing |\n([.statuses[].output]+[.status_after.output])\
+        \ as $statuses |\n{timing:$timing,\n ttft_incomplete_lower_bound:([.load.requests[]|select(.sent_at!=null\
+        \ and .first_output_at==null and .end_at!=null)|.end_at-.sent_at]|max),\n\
+        \ latency_incomplete_lower_bound:([.load.requests[]|select(.sent_at!=null\
+        \ and .end_at!=null and (complete|not))|.end_at-.sent_at]|max),\n failure_fraction:(if\
+        \ ($requests|length)==0 then null else ([$requests[]|select(.complete|not)]|length)/($requests|length)\
+        \ end),\n max_inflight:([$statuses[]|select(.now >= $score and .now <= $end)|.inflight]|max),\n\
+        \ max_oldest_seconds:([$statuses[]|select(.now >= $score and .now <= $end)|.oldest_age_seconds]|max),\n\
+        \ longest_inflight_seconds:(reduce range(0;($statuses|length)-1) as $i ({current:0,longest:0};\n\
+        \   $statuses[$i] as $p | $statuses[$i+1] as $q |\n   (if $p.now!=null and\
+        \ $q.now!=null then [0, ([$q.now,$end]|min)-([$p.now,$score]|max)]|max else\
+        \ 0 end) as $dt |\n   .current=(if $p.inflight!=null and $p.inflight>$c.max_inflight\
+        \ and $q.now>$p.now then .current+$dt else 0 end) |\n   .longest=([.longest,.current]|max))|.longest),\n\
+        \ activity_available:(all($statuses[];.now!=null and .inflight!=null and .oldest_age_seconds!=null)\n\
+        \   and .status_after.output.now >= $end+$c.settle_seconds),\n drained:(.status_after.output.inflight==0\
+        \ and .status_after.output.finished==true),\n send_delay_max:([.load.requests[]|select(.sent_at!=null)|.sent_at-.scheduled_at]|max),\n\
+        \ planned_count:.load.planned_count,sent_count:.load.sent_count,request_count:(.load.requests|length),\n\
+        \ finished_seconds:(.load.ended_at-.load.started_at)} |\n.complete_run=($v.load\
+        \ as $l | $c.duration_seconds==$c.warmup_seconds+$c.baseline_seconds+$c.scoring_seconds\
+        \ and\n  $c.baseline_seconds==$c.baseline_windows*$c.window_seconds and ($l.ended_at-$l.started_at\
+        \ >= $c.duration_seconds) and\n  $l.sent_count==$l.planned_count and ($l.requests|length)==$l.planned_count\
+        \ and\n  .send_delay_max!=null and .send_delay_max <= $c.max_send_delay_seconds)\n"
+flow:
+- configuration
+- idle_before
+- load
+- repeat:
+    until:
+      ref: /current/checkpoint/output
+    max: 100000
+    do:
+    - sample
+    - status
+    - checkpoint
+    - spacing
+- stop
+- sample_end
+- settle
+- idle_after
+- status_after
+- load_end
+- resource_values
+- service_values
+criteria:
+  host_memory:
+    and:
+    - ref: /runs/resource_values/0/output/continuous
+    - ref: /runs/service_values/0/output/complete_run
+    - jq: '.runs.resource_values[0].output.host_memory as $v | .runs.configuration[0].output
+        as $c |
+
+        if ($v.longest_excess >= $c.consecutive_windows) then false elif $v==null
+        or ($v.available|not) then error("missing host_memory samples") else true
+        end'
+    - jq: '.runs.resource_values[0].output.host_total as $v | .runs.configuration[0].output
+        as $c |
+
+        if $c.budgets.host_memory_bytes==null then true else if ($c.budgets.host_memory_bytes!=null
+        and $v.maximum!=null and $v.maximum > $c.budgets.host_memory_bytes) then false
+        elif $v==null or ($v.available|not) then error("missing host_total samples")
+        else true end end'
+  cpu:
+    and:
+    - ref: /runs/resource_values/0/output/continuous
+    - ref: /runs/service_values/0/output/complete_run
+    - jq: '.runs.resource_values[0].output.cpu as $v | .runs.configuration[0].output
+        as $c |
+
+        if ($v.longest_excess >= $c.consecutive_windows) or ($c.budgets.cpu_cores!=null
+        and $v.maximum!=null and $v.maximum > $c.budgets.cpu_cores) then false elif
+        $v==null or ($v.available|not) then error("missing cpu samples") else true
+        end'
+  descriptors:
+    and:
+    - ref: /runs/resource_values/0/output/continuous
+    - ref: /runs/service_values/0/output/complete_run
+    - jq: '.runs.resource_values[0].output.descriptors as $v | .runs.configuration[0].output
+        as $c |
+
+        if ($v.longest_excess >= $c.consecutive_windows) or ($c.budgets.fd_count!=null
+        and $v.maximum!=null and $v.maximum > $c.budgets.fd_count) then false elif
+        $v==null or ($v.available|not) then error("missing descriptors samples") else
+        true end'
+    - jq: '.runs.resource_values[0].output.per_process.descriptors as $rows | .runs.configuration[0].output
+        as $c | $c.budgets.fd_count as $budget |
+
+        if any($rows[];.longest_excess >= $c.consecutive_windows or ($budget!=null
+        and .maximum!=null and .maximum > $budget)) then false
+
+        elif ($rows|length)==0 or any($rows[]; .available|not) then error("missing
+        per-process descriptors") else true end'
+  tasks:
+    and:
+    - ref: /runs/resource_values/0/output/continuous
+    - ref: /runs/service_values/0/output/complete_run
+    - jq: '.runs.resource_values[0].output.tasks as $v | .runs.configuration[0].output
+        as $c |
+
+        if ($v.longest_excess >= $c.consecutive_windows) or ($c.budgets.task_count!=null
+        and $v.maximum!=null and $v.maximum > $c.budgets.task_count) then false elif
+        $v==null or ($v.available|not) then error("missing tasks samples") else true
+        end'
+  storage:
+    and:
+    - ref: /runs/resource_values/0/output/continuous
+    - ref: /runs/service_values/0/output/complete_run
+    - jq: '.runs.resource_values[0].output.storage as $v | .runs.configuration[0].output
+        as $c |
+
+        if ($v.longest_excess >= $c.consecutive_windows) or ($c.budgets.disk_bytes!=null
+        and $v.maximum!=null and $v.maximum > $c.budgets.disk_bytes) then false elif
+        $v==null or ($v.available|not) then error("missing storage samples") else
+        true end'
+    - jq: '.runs.resource_values[0].output.storage_inodes as $v | .runs.configuration[0].output
+        as $c |
+
+        if ($v.longest_excess >= $c.consecutive_windows) or ($c.budgets.disk_inodes!=null
+        and $v.maximum!=null and $v.maximum > $c.budgets.disk_inodes) then false elif
+        $v==null or ($v.available|not) then error("missing storage_inodes samples")
+        else true end'
+  storage_io:
+    and:
+    - ref: /runs/resource_values/0/output/continuous
+    - ref: /runs/service_values/0/output/complete_run
+    - jq: '.runs.resource_values[0].output.storage_io as $v | .runs.configuration[0].output
+        as $c |
+
+        if ($v.longest_excess >= $c.consecutive_windows) then false elif $v==null
+        or ($v.available|not) then error("missing storage_io samples") else true end'
+    - jq: '.runs.resource_values[0].output.storage_read as $v | .runs.configuration[0].output
+        as $c |
+
+        if ($v.longest_excess >= $c.consecutive_windows) then false elif $v==null
+        or ($v.available|not) then error("missing storage_read samples") else true
+        end'
+    - jq: '.runs.resource_values[0].output.storage_write_operations as $v | .runs.configuration[0].output
+        as $c |
+
+        if ($v.longest_excess >= $c.consecutive_windows) then false elif $v==null
+        or ($v.available|not) then error("missing storage_write_operations samples")
+        else true end'
+    - jq: '.runs.resource_values[0].output.storage_read_operations as $v | .runs.configuration[0].output
+        as $c |
+
+        if ($v.longest_excess >= $c.consecutive_windows) then false elif $v==null
+        or ($v.available|not) then error("missing storage_read_operations samples")
+        else true end'
+  network:
+    and:
+    - ref: /runs/resource_values/0/output/continuous
+    - ref: /runs/service_values/0/output/complete_run
+    - jq: '.runs.resource_values[0].output.network as $v | .runs.configuration[0].output
+        as $c |
+
+        if ($v.longest_excess >= $c.consecutive_windows) then false elif $v==null
+        or ($v.available|not) then error("missing network samples") else true end'
+    - jq: '.runs.resource_values[0].output.network_receive as $v | .runs.configuration[0].output
+        as $c |
+
+        if ($v.longest_excess >= $c.consecutive_windows) then false elif $v==null
+        or ($v.available|not) then error("missing network_receive samples") else true
+        end'
+    - jq: '.runs.resource_values[0].output.network_loopback_send as $v | .runs.configuration[0].output
+        as $c |
+
+        if ($v.longest_excess >= $c.consecutive_windows) then false elif $v==null
+        or ($v.available|not) then error("missing network_loopback_send samples")
+        else true end'
+    - jq: '.runs.resource_values[0].output.network_loopback_receive as $v | .runs.configuration[0].output
+        as $c |
+
+        if ($v.longest_excess >= $c.consecutive_windows) then false elif $v==null
+        or ($v.available|not) then error("missing network_loopback_receive samples")
+        else true end'
+    - jq: '.runs.resource_values[0].output.queues.tcp as $v | .runs.configuration[0].output
+        as $c |
+
+        if $v.longest_high_seconds >= $c.sustained_seconds or ($v.idle_growth!=null
+        and $v.idle_growth>$c.network_idle_growth_bytes) then false
+
+        elif $v==null or ($v.available|not) then error("missing tcp queue observations")
+        else true end'
+    - jq: '.runs.resource_values[0].output.queues.udp as $v | .runs.configuration[0].output
+        as $c |
+
+        if $v.longest_high_seconds >= $c.sustained_seconds or ($v.idle_growth!=null
+        and $v.idle_growth>$c.network_idle_growth_bytes) then false
+
+        elif $v==null or ($v.available|not) then error("missing udp queue observations")
+        else true end'
+  device_memory:
+    and:
+    - ref: /runs/resource_values/0/output/continuous
+    - ref: /runs/service_values/0/output/complete_run
+    - jq: ".runs.resource_values[0].output.per_device as $rows | .runs.configuration[0].output\
+        \ as $c | $c.budgets.device_memory_bytes as $budget |\nif any($rows[];(.longest_excess\
+        \ >= $c.consecutive_windows)\n    or ($budget!=null and .maximum!=null and\
+        \ .maximum>$budget)) then false\nelif ($rows|length)==0 or any($rows[];(.available|not)\
+        \ or .total_bytes==null) then error(\"missing per-GPU memory observations\"\
+        ) else true end"
+  shared_memory:
+    and:
+    - ref: /runs/resource_values/0/output/continuous
+    - ref: /runs/service_values/0/output/complete_run
+    - jq: '.runs.resource_values[0].output.shared_memory as $v | .runs.configuration[0].output
+        as $c |
+
+        if ($v.longest_excess >= $c.consecutive_windows) or ($c.budgets.shared_memory_bytes!=null
+        and $v.maximum!=null and $v.maximum > $c.budgets.shared_memory_bytes) then
+        false elif $v==null or ($v.available|not) then error("missing shared_memory
+        samples") else true end'
+  mappings:
+    and:
+    - ref: /runs/resource_values/0/output/continuous
+    - ref: /runs/service_values/0/output/complete_run
+    - jq: '.runs.resource_values[0].output.per_process.mappings as $rows | .runs.configuration[0].output
+        as $c | $c.budgets.mapping_count as $budget |
+
+        if any($rows[];.longest_excess >= $c.consecutive_windows or ($budget!=null
+        and .maximum!=null and .maximum >= $budget)) then false
+
+        elif ($rows|length)==0 or any($rows[]; .available|not) then error("missing
+        per-process mappings") else true end'
+  kernel_memory:
+    and:
+    - ref: /runs/resource_values/0/output/continuous
+    - ref: /runs/service_values/0/output/complete_run
+    - jq: '.runs.resource_values[0].output.kernel_memory as $v | .runs.configuration[0].output
+        as $c |
+
+        if ($v.longest_excess >= $c.consecutive_windows) or ($c.budgets.kernel_memory_bytes!=null
+        and $v.maximum!=null and $v.maximum > $c.budgets.kernel_memory_bytes) then
+        false elif $v==null or ($v.available|not) then error("missing kernel_memory
+        samples") else true end'
+  conntrack:
+    and:
+    - ref: /runs/resource_values/0/output/continuous
+    - ref: /runs/service_values/0/output/complete_run
+    - jq: '.runs.resource_values[0].output.conntrack as $v | .runs.configuration[0].output
+        as $c |
+
+        if ($v.longest_excess >= $c.consecutive_windows) or ($c.budgets.conntrack_count!=null
+        and $v.maximum!=null and $v.maximum > $c.budgets.conntrack_count) then false
+        elif $v==null or ($v.available|not) then error("missing conntrack samples")
+        else true end'
+  device_transfer:
+    and:
+    - ref: /runs/resource_values/0/output/continuous
+    - ref: /runs/service_values/0/output/complete_run
+    - jq: '.runs.resource_values[0].output.device_transfer as $v | .runs.configuration[0].output
+        as $c |
+
+        if ($v.longest_excess >= $c.consecutive_windows) then false elif $v==null
+        or ($v.available|not) then error("missing device_transfer samples") else true
+        end'
+    - jq: '.runs.resource_values[0].output.device_receive as $v | .runs.configuration[0].output
+        as $c |
+
+        if ($v.longest_excess >= $c.consecutive_windows) then false elif $v==null
+        or ($v.available|not) then error("missing device_receive samples") else true
+        end'
+  ttft:
+    and:
+    - ref: /runs/resource_values/0/output/continuous
+    - ref: /runs/service_values/0/output/complete_run
+    - jq: .runs.service_values[0].output.ttft_incomplete_lower_bound as $bound | $bound==null
+        or $bound <= .runs.configuration[0].output.ttft_seconds
+    - jq: '.runs.service_values[0].output.timing.ttft as $v | .runs.configuration[0].output
+        as $c |
+
+        if ($v.maximum!=null and $v.maximum>$c.ttft_seconds) or $v.longest_excess
+        >= $c.consecutive_windows then false
+
+        elif $v==null or ($v.available|not) then error("missing ttft samples") else
+        true end'
+  latency:
+    and:
+    - ref: /runs/resource_values/0/output/continuous
+    - ref: /runs/service_values/0/output/complete_run
+    - jq: .runs.service_values[0].output.latency_incomplete_lower_bound as $bound
+        | $bound==null or $bound <= .runs.configuration[0].output.latency_seconds
+    - jq: '.runs.service_values[0].output.timing.latency as $v | .runs.configuration[0].output
+        as $c |
+
+        if ($v.maximum!=null and $v.maximum>$c.latency_seconds) or $v.longest_excess
+        >= $c.consecutive_windows then false
+
+        elif $v==null or ($v.available|not) then error("missing latency samples")
+        else true end'
+  output_gap:
+    and:
+    - ref: /runs/resource_values/0/output/continuous
+    - ref: /runs/service_values/0/output/complete_run
+    - jq: '.runs.service_values[0].output.timing.output_gap as $v | .runs.configuration[0].output
+        as $c |
+
+        if ($v.maximum!=null and $v.maximum>$c.output_gap_seconds) or $v.longest_excess
+        >= $c.consecutive_windows then false
+
+        elif $v==null or ($v.available|not) then error("missing output_gap samples")
+        else true end'
+  delivery:
+    and:
+    - ref: /runs/resource_values/0/output/continuous
+    - ref: /runs/service_values/0/output/complete_run
+    - jq: .runs.service_values[0].output.failure_fraction as $f | if $f==null then
+        error("no request outcomes") else $f <= .runs.configuration[0].output.failure_fraction
+        end
+  backlog:
+    and:
+    - ref: /runs/resource_values/0/output/continuous
+    - ref: /runs/service_values/0/output/complete_run
+    - jq: ".runs.service_values[0].output as $v | .runs.configuration[0].output as\
+        \ $c |\nif ($v.max_oldest_seconds!=null and $v.max_oldest_seconds>$c.max_oldest_seconds)\n\
+        \  or $v.longest_inflight_seconds >= $c.sustained_seconds or ($v.drained==false)\
+        \ then false\nelif ($v.activity_available|not) then error(\"missing activity\
+        \ samples\") else true end"

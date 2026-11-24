@@ -1,0 +1,25 @@
+.publish/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+/results/
+/runs/
+
+# Keep validation reports, executable scripts and declared inputs in Git.
+# Raw observations, logs, archives and built packages remain local.
+**/validation/**
+!**/validation/**/
+!**/validation/**/*.md
+!**/validation/**/*.py
+!**/validation/**/*.sh
+!**/validation/**/*.yaml
+!**/validation/**/*.yml
+# Small controlled-response fixture required by the C3 unit tests.
+!inference-reliability-benchmark/validation/c3-stream/controlled/records.zip
+docs/research/candidates/c3-first-round/evidence/
+*.whl

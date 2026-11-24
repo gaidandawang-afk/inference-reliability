@@ -1,0 +1,115 @@
+schema_version: 1
+id: c2-kv-high-watermark
+engine_policy: require_ready
+tasks:
+  probe:
+    operation_id: stream.start
+    arguments:
+      text: Count 1, 2, 3,
+      max_new_tokens: 8
+      ignore_eos: true
+    timeout: 180
+  probe_end:
+    operation_id: stream.collect
+    arguments:
+      handle_id:
+        ref: /current/probe/output/handle_id
+    timeout: 240
+  settle:
+    operation_id: kernel.sleep
+    arguments:
+      seconds: 1
+    timeout: 60
+  drain:
+    operation_id: inference.metrics
+    arguments: {}
+    timeout: 60
+  pressure:
+    operation_id: inference.metrics
+    arguments: {}
+    timeout: 60
+  spacing:
+    operation_id: kernel.sleep
+    arguments:
+      seconds: 1
+    timeout: 60
+  load:
+    operation_id: inference.load.start
+    arguments:
+      source: long_text
+      pattern: burst
+      request_count: 8
+      concurrency: 8
+      max_new_tokens: 256
+      request_timeout_seconds: 240
+    timeout: 30
+  load_end:
+    operation_id: inference.load.collect
+    arguments:
+      handle_id:
+        ref: /current/load/output/handle_id
+    timeout: 270
+flow:
+- probe
+- probe_end
+- repeat:
+    until:
+      jq: (.current.drain.output // error("missing metrics")) as $m | ($m.running|length)>0
+        and ($m.waiting|length)>0 and all($m.running[]; .value==0) and all($m.waiting[];
+        .value==0)
+    max: 30
+    do:
+    - settle
+    - drain
+- load
+- parallel:
+    load:
+      run: load_end
+    sample:
+      run:
+        repeat:
+          count: 30
+          do:
+          - pressure
+          - spacing
+- repeat:
+    until:
+      jq: (.current.drain.output // error("missing metrics")) as $m | ($m.running|length)>0
+        and ($m.waiting|length)>0 and all($m.running[]; .value==0) and all($m.waiting[];
+        .value==0)
+    max: 30
+    do:
+    - settle
+    - drain
+- probe
+- probe_end
+criteria:
+  probes_complete:
+    jq: ' .runs.probe as $s | .runs.probe_end as $e | if ($s|length)==0 or ($s|length)!=($e|length)
+      or any($e[]; .output == null) or any($s[]; .output == null) then error("missing
+      stream observation") else all(range(0; $e|length); . as $i | $e[$i].output as
+      $o | $s[$i].output.status_code == 200 and $o.rid == $s[$i].output.rid and $o.rid_consistent
+      and $o.done and $o.ended and $o.error == null and $o.finish_type == "length"
+      and $o.completion_tokens == 8) end'
+  pressure_observed:
+    jq: if (.runs.pressure|length)!=30 or any(.runs.pressure[]; .output == null or
+      (.output.kv_used_ratio|length)==0 or (.output.running|length)==0) then error("missing
+      pressure samples") else any(.runs.pressure[].output; . as $m | any([($m.kv_used_ratio[]
+      | select(.value >= 0.8)) as $k | any($m.running[]; .labels==$k.labels and .value>0)][];
+      .)) end
+  queue_drained:
+    jq: (.runs.drain[-1].output // error("no drain observation")) as $m | if ($m.running|length)==0
+      or ($m.waiting|length)==0 then error("missing queue series") else all($m.running[];
+      .value==0) and all($m.waiting[]; .value==0) end
+  probe_count:
+    jq: if (.runs.probe_end|length)!=2 then error("missing pre/post-pressure probe")
+      else true end
+  load_complete:
+    jq: (.runs.load_end[0].output // error("missing load result")) as $r | $r.planned_count==8
+      and $r.sent_count==8 and ($r.requests|length)==8 and all($r.requests[]; .status_code==200
+      and .rid_consistent and .done and .ended and .error==null and .finish_type=="length"
+      and .completion_tokens==256)
+  distinct_requests:
+    jq: '[.runs.load_end[0].output.requests[].rid] as $ids | if ($ids|length)!=8 or
+      any($ids[];.==null) then error("missing request ID") else ($ids|unique|length)==8
+      end'

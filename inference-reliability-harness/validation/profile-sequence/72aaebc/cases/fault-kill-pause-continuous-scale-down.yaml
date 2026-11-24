@@ -1,0 +1,306 @@
+# Qwen3-30B-A3B-FP8, DP=TP=EP=4, 384 redundant experts, mem_fraction_static=0.45.
+# server_tool e20bee713087cb901047ba07f7345483f9e938a1, fault-kill-pause-continuous-scale-down.
+schema_version: 1
+id: fault-kill-pause-continuous-scale-down
+engine_profile: sglang-ft-pause-r384
+engine_policy: isolated
+tasks:
+  server_info: {operation_id: harness.net.http_request, arguments: {method: GET, path: /server_info}}
+  oracle:
+    operation_id: kernel.value
+    arguments:
+      value:
+        id: qwen-fp8-d4t4e4-count10-no-overlap-rank0-r384
+        sequences:
+          - [3197, 279, 1372, 374, 74916, 553, 220, 18, 11, 3270]
+          - [3197, 498, 5545, 220, 16, 15, 15, 11, 2936, 13]
+  initial: {operation_id: ft.wait_topology, arguments: {states: {"0": healthy, "1": healthy, "2": healthy, "3": healthy}, wait_seconds: 120}}
+  initial_schedulers: &schedulers {operation_id: rank.schedulers}
+  baseline: &generate_dp0
+    operation_id: inference.generate
+    arguments: {dp_rank: 0, text: &prompt "Count upward slowly, writing one integer per line.", max_new_tokens: 10, temperature: 0}
+  stream1: &stream_dp0
+    operation_id: stream.start
+    arguments: {dp_rank: 0, text: *prompt, max_new_tokens: 400, ignore_eos: false}
+  decode1: {operation_id: stream.await_tokens, arguments: {handle_id: {ref: /current/stream1/output/handle_id}, min_tokens: 1}, timeout: 60}
+  kill1: {operation_id: rank.kill, arguments: {dp_rank: 1}}
+  incident1: {operation_id: ft.wait_topology, arguments: {states: {"0": unhealthy, "1": dead, "2": unhealthy, "3": unhealthy}, wait_seconds: 120}}
+  close1: {operation_id: stream.close, arguments: {handle_id: {ref: /current/stream1/output/handle_id}}}
+  schedulers1: *schedulers
+  blocked1: *generate_dp0
+  submit1: {operation_id: ft.submit_scale_down, arguments: {removed_dp_ranks: [1]}}
+  recovered1:
+    operation_id: ft.wait_topology
+    arguments:
+      states: {"0": healthy, "1": dead, "2": healthy, "3": healthy}
+      request_id: {ref: /current/submit1/output/request_id}
+      wait_seconds: 180
+  survivor1: *generate_dp0
+
+  stream2: *stream_dp0
+  decode2: {operation_id: stream.await_tokens, arguments: {handle_id: {ref: /current/stream2/output/handle_id}, min_tokens: 1}, timeout: 60}
+  kill2: {operation_id: rank.kill, arguments: {dp_rank: 2}}
+  incident2: {operation_id: ft.wait_topology, arguments: {states: {"0": unhealthy, "1": dead, "2": dead, "3": unhealthy}, wait_seconds: 120}}
+  close2: {operation_id: stream.close, arguments: {handle_id: {ref: /current/stream2/output/handle_id}}}
+  schedulers2: *schedulers
+  blocked2: *generate_dp0
+  submit2: {operation_id: ft.submit_scale_down, arguments: {removed_dp_ranks: [2]}}
+  recovered2:
+    operation_id: ft.wait_topology
+    arguments:
+      states: {"0": healthy, "1": dead, "2": dead, "3": healthy}
+      request_id: {ref: /current/submit2/output/request_id}
+      wait_seconds: 180
+  survivor2: *generate_dp0
+
+  stream3: *stream_dp0
+  decode3: {operation_id: stream.await_tokens, arguments: {handle_id: {ref: /current/stream3/output/handle_id}, min_tokens: 1}, timeout: 60}
+  kill3: {operation_id: rank.kill, arguments: {dp_rank: 3}}
+  incident3: {operation_id: ft.wait_topology, arguments: {states: {"0": unhealthy, "1": dead, "2": dead, "3": dead}, wait_seconds: 120}}
+  close3: {operation_id: stream.close, arguments: {handle_id: {ref: /current/stream3/output/handle_id}}}
+  schedulers3: *schedulers
+  blocked3: *generate_dp0
+  submit3: {operation_id: ft.submit_scale_down, arguments: {removed_dp_ranks: [3]}}
+  recovered3:
+    operation_id: ft.wait_topology
+    arguments:
+      states: {"0": healthy, "1": dead, "2": dead, "3": dead}
+      request_id: {ref: /current/submit3/output/request_id}
+      wait_seconds: 180
+  survivor3: *generate_dp0
+  last_schedulers: *schedulers
+
+criteria:
+  launch_configuration: &launch_configuration
+    and:
+      - {eq: [{ref: /runs/server_info/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/server_info/0/output/body/enable_fault_tolerance}, true]}
+      - {eq: [{ref: /runs/server_info/0/output/body/fault_tolerance_on_error_strategy}, pause]}
+      - {eq: [{ref: /runs/server_info/0/output/body/ep_num_redundant_experts}, 384]}
+      - {eq: [{ref: /runs/server_info/0/output/body/mem_fraction_static}, 0.45]}
+  initial_ready: &initial_ready
+    and:
+      - {eq: [{ref: /runs/initial/0/output/matched}, true]}
+      - {eq: [{ref: /runs/initial/0/output/states}, {ref: /runs/initial/0/arguments/states}]}
+      - {eq: [{ref: /runs/initial_schedulers/0/output/count}, 4]}
+      - {eq: [{ref: /runs/initial_schedulers/0/output/rows/0/dp_rank}, 0]}
+      - {eq: [{ref: /runs/initial_schedulers/0/output/rows/1/dp_rank}, 1]}
+      - {eq: [{ref: /runs/initial_schedulers/0/output/rows/2/dp_rank}, 2]}
+      - {eq: [{ref: /runs/initial_schedulers/0/output/rows/3/dp_rank}, 3]}
+  baseline_precision: &baseline_precision
+    and:
+      - {eq: [{ref: /runs/baseline/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/baseline/0/output/body/meta_info/dp_rank}, 0]}
+      - {or: [{eq: [{ref: /runs/baseline/0/output/body/output_ids}, {ref: /runs/oracle/0/output/sequences/0}]}, {eq: [{ref: /runs/baseline/0/output/body/output_ids}, {ref: /runs/oracle/0/output/sequences/1}]}]}
+
+  decode_dp0_1: &decode_dp0_1
+    and:
+      - {eq: [{ref: /runs/stream1/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/stream1/0/output/content_type}, text/event-stream]}
+      - {eq: [{ref: /runs/decode1/0/output/rid}, {ref: /runs/stream1/0/output/rid}]}
+      - {eq: [{ref: /runs/decode1/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/decode1/0/output/dp_rank}, 0]}
+      - {gt: [{ref: /runs/decode1/0/output/completion_tokens}, 0]}
+      - {eq: [{ref: /runs/decode1/0/output/ended}, false]}
+      - {eq: [{ref: /runs/decode1/0/output/error}, null]}
+      - {eq: [{ref: /runs/decode1/0/output/terminal_meta}, null]}
+  incident_1: &incident_1
+    and:
+      - {eq: [{ref: /runs/kill1/0/output/signal}, SIGKILL]}
+      - {eq: [{ref: /runs/kill1/0/output/dp_rank}, 1]}
+      - {eq: [{ref: /runs/kill1/0/output/pid}, {ref: /runs/initial_schedulers/0/output/rows/1/pid}]}
+      - {eq: [{ref: /runs/kill1/0/output/pgid}, {ref: /runs/initial_schedulers/0/output/rows/0/pgid}]}
+      - {eq: [{ref: /runs/incident1/0/output/matched}, true]}
+      - {eq: [{ref: /runs/incident1/0/output/states}, {ref: /runs/incident1/0/arguments/states}]}
+      - {eq: [{ref: /runs/close1/0/output/handle_id}, {ref: /runs/stream1/0/output/handle_id}]}
+      - {eq: [{ref: /runs/schedulers1/0/output/count}, 3]}
+      - {eq: [{ref: /runs/schedulers1/0/output/rows/0/dp_rank}, 0]}
+      - {eq: [{ref: /runs/schedulers1/0/output/rows/1/dp_rank}, 2]}
+      - {eq: [{ref: /runs/schedulers1/0/output/rows/2/dp_rank}, 3]}
+  paused_1: &paused_1
+    and:
+      - {eq: [{ref: /runs/blocked1/0/output/status_code}, 503]}
+      - {eq: [{ref: /runs/blocked1/0/output/error_reason}, fault_tolerance_paused]}
+  accepted_1: &accepted_1
+    and:
+      - {eq: [{ref: /runs/submit1/0/output/status_code}, 202]}
+      - {eq: [{ref: /runs/submit1/0/output/body/request_id}, {ref: /runs/submit1/0/output/request_id}]}
+  recovered_1: &recovered_1
+    and:
+      - {eq: [{ref: /runs/recovered1/0/output/matched}, true]}
+      - {eq: [{ref: /runs/recovered1/0/output/states}, {ref: /runs/recovered1/0/arguments/states}]}
+      - {eq: [{ref: /runs/recovered1/0/output/last_ft_request_id}, {ref: /runs/submit1/0/output/request_id}]}
+      - {eq: [{ref: /runs/recovered1/0/output/ft_error}, null]}
+  survivor_precision_1: &survivor_precision_1
+    and:
+      - {eq: [{ref: /runs/survivor1/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/survivor1/0/output/body/meta_info/dp_rank}, 0]}
+      - {or: [{eq: [{ref: /runs/survivor1/0/output/body/output_ids}, {ref: /runs/oracle/0/output/sequences/0}]}, {eq: [{ref: /runs/survivor1/0/output/body/output_ids}, {ref: /runs/oracle/0/output/sequences/1}]}]}
+
+  decode_dp0_2: &decode_dp0_2
+    and:
+      - {eq: [{ref: /runs/stream2/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/stream2/0/output/content_type}, text/event-stream]}
+      - {eq: [{ref: /runs/decode2/0/output/rid}, {ref: /runs/stream2/0/output/rid}]}
+      - {eq: [{ref: /runs/decode2/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/decode2/0/output/dp_rank}, 0]}
+      - {gt: [{ref: /runs/decode2/0/output/completion_tokens}, 0]}
+      - {eq: [{ref: /runs/decode2/0/output/ended}, false]}
+      - {eq: [{ref: /runs/decode2/0/output/error}, null]}
+      - {eq: [{ref: /runs/decode2/0/output/terminal_meta}, null]}
+  incident_2: &incident_2
+    and:
+      - {eq: [{ref: /runs/kill2/0/output/signal}, SIGKILL]}
+      - {eq: [{ref: /runs/kill2/0/output/dp_rank}, 2]}
+      - {eq: [{ref: /runs/kill2/0/output/pid}, {ref: /runs/initial_schedulers/0/output/rows/2/pid}]}
+      - {eq: [{ref: /runs/kill2/0/output/pgid}, {ref: /runs/initial_schedulers/0/output/rows/0/pgid}]}
+      - {eq: [{ref: /runs/incident2/0/output/matched}, true]}
+      - {eq: [{ref: /runs/incident2/0/output/states}, {ref: /runs/incident2/0/arguments/states}]}
+      - {eq: [{ref: /runs/close2/0/output/handle_id}, {ref: /runs/stream2/0/output/handle_id}]}
+      - {eq: [{ref: /runs/schedulers2/0/output/count}, 2]}
+      - {eq: [{ref: /runs/schedulers2/0/output/rows/0/dp_rank}, 0]}
+      - {eq: [{ref: /runs/schedulers2/0/output/rows/1/dp_rank}, 3]}
+  paused_2: &paused_2
+    and:
+      - {eq: [{ref: /runs/blocked2/0/output/status_code}, 503]}
+      - {eq: [{ref: /runs/blocked2/0/output/error_reason}, fault_tolerance_paused]}
+  accepted_2: &accepted_2
+    and:
+      - {eq: [{ref: /runs/submit2/0/output/status_code}, 202]}
+      - {eq: [{ref: /runs/submit2/0/output/body/request_id}, {ref: /runs/submit2/0/output/request_id}]}
+      - {ne: [{ref: /runs/submit2/0/output/request_id}, {ref: /runs/submit1/0/output/request_id}]}
+  recovered_2: &recovered_2
+    and:
+      - {eq: [{ref: /runs/recovered2/0/output/matched}, true]}
+      - {eq: [{ref: /runs/recovered2/0/output/states}, {ref: /runs/recovered2/0/arguments/states}]}
+      - {eq: [{ref: /runs/recovered2/0/output/last_ft_request_id}, {ref: /runs/submit2/0/output/request_id}]}
+      - {eq: [{ref: /runs/recovered2/0/output/ft_error}, null]}
+  survivor_precision_2: &survivor_precision_2
+    and:
+      - {eq: [{ref: /runs/survivor2/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/survivor2/0/output/body/meta_info/dp_rank}, 0]}
+      - {or: [{eq: [{ref: /runs/survivor2/0/output/body/output_ids}, {ref: /runs/oracle/0/output/sequences/0}]}, {eq: [{ref: /runs/survivor2/0/output/body/output_ids}, {ref: /runs/oracle/0/output/sequences/1}]}]}
+
+  decode_dp0_3: &decode_dp0_3
+    and:
+      - {eq: [{ref: /runs/stream3/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/stream3/0/output/content_type}, text/event-stream]}
+      - {eq: [{ref: /runs/decode3/0/output/rid}, {ref: /runs/stream3/0/output/rid}]}
+      - {eq: [{ref: /runs/decode3/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/decode3/0/output/dp_rank}, 0]}
+      - {gt: [{ref: /runs/decode3/0/output/completion_tokens}, 0]}
+      - {eq: [{ref: /runs/decode3/0/output/ended}, false]}
+      - {eq: [{ref: /runs/decode3/0/output/error}, null]}
+      - {eq: [{ref: /runs/decode3/0/output/terminal_meta}, null]}
+  incident_3: &incident_3
+    and:
+      - {eq: [{ref: /runs/kill3/0/output/signal}, SIGKILL]}
+      - {eq: [{ref: /runs/kill3/0/output/dp_rank}, 3]}
+      - {eq: [{ref: /runs/kill3/0/output/pid}, {ref: /runs/initial_schedulers/0/output/rows/3/pid}]}
+      - {eq: [{ref: /runs/kill3/0/output/pgid}, {ref: /runs/initial_schedulers/0/output/rows/0/pgid}]}
+      - {eq: [{ref: /runs/incident3/0/output/matched}, true]}
+      - {eq: [{ref: /runs/incident3/0/output/states}, {ref: /runs/incident3/0/arguments/states}]}
+      - {eq: [{ref: /runs/close3/0/output/handle_id}, {ref: /runs/stream3/0/output/handle_id}]}
+      - {eq: [{ref: /runs/schedulers3/0/output/count}, 1]}
+      - {eq: [{ref: /runs/schedulers3/0/output/rows/0/dp_rank}, 0]}
+  paused_3: &paused_3
+    and:
+      - {eq: [{ref: /runs/blocked3/0/output/status_code}, 503]}
+      - {eq: [{ref: /runs/blocked3/0/output/error_reason}, fault_tolerance_paused]}
+  accepted_3: &accepted_3
+    and:
+      - {eq: [{ref: /runs/submit3/0/output/status_code}, 202]}
+      - {eq: [{ref: /runs/submit3/0/output/body/request_id}, {ref: /runs/submit3/0/output/request_id}]}
+      - {ne: [{ref: /runs/submit3/0/output/request_id}, {ref: /runs/submit1/0/output/request_id}]}
+      - {ne: [{ref: /runs/submit3/0/output/request_id}, {ref: /runs/submit2/0/output/request_id}]}
+  recovered_3: &recovered_3
+    and:
+      - {eq: [{ref: /runs/recovered3/0/output/matched}, true]}
+      - {eq: [{ref: /runs/recovered3/0/output/states}, {ref: /runs/recovered3/0/arguments/states}]}
+      - {eq: [{ref: /runs/recovered3/0/output/last_ft_request_id}, {ref: /runs/submit3/0/output/request_id}]}
+      - {eq: [{ref: /runs/recovered3/0/output/ft_error}, null]}
+  survivor_precision_3: &survivor_precision_3
+    and:
+      - {eq: [{ref: /runs/survivor3/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/survivor3/0/output/body/meta_info/dp_rank}, 0]}
+      - {or: [{eq: [{ref: /runs/survivor3/0/output/body/output_ids}, {ref: /runs/oracle/0/output/sequences/0}]}, {eq: [{ref: /runs/survivor3/0/output/body/output_ids}, {ref: /runs/oracle/0/output/sequences/1}]}]}
+  last_scheduler_is_original_dp0: &last_scheduler_is_original_dp0
+    and:
+      - {eq: [{ref: /runs/last_schedulers/0/output/count}, 1]}
+      - {eq: [{ref: /runs/last_schedulers/0/output/rows/0/dp_rank}, 0]}
+      - {eq: [{ref: /runs/last_schedulers/0/output/rows/0/pid}, {ref: /runs/initial_schedulers/0/output/rows/0/pid}]}
+      - {eq: [{ref: /runs/last_schedulers/0/output/rows/0/pgid}, {ref: /runs/initial_schedulers/0/output/rows/0/pgid}]}
+
+flow:
+  - oracle
+  - server_info
+  - if: *launch_configuration
+    then: [initial, initial_schedulers]
+  - if: {and: [*launch_configuration, *initial_ready]}
+    then: baseline
+  - if: &ready_for_1 {and: [*launch_configuration, *initial_ready, *baseline_precision]}
+    then:
+      - stream1
+      - if: {ne: [{ref: /runs/stream1/0/output/handle_id}, null]}
+        then: decode1
+      - if: *decode_dp0_1
+        then:
+          - kill1
+          - incident1
+          - close1
+          - schedulers1
+          - if: *incident_1
+            then:
+              - blocked1
+              - if: *paused_1
+                then:
+                  - submit1
+                  - if: *accepted_1
+                    then:
+                      - recovered1
+                      - if: *recovered_1
+                        then: survivor1
+  - if: &ready_for_2 {and: [*ready_for_1, *decode_dp0_1, *incident_1, *paused_1, *accepted_1, *recovered_1, *survivor_precision_1]}
+    then:
+      - stream2
+      - if: {ne: [{ref: /runs/stream2/0/output/handle_id}, null]}
+        then: decode2
+      - if: *decode_dp0_2
+        then:
+          - kill2
+          - incident2
+          - close2
+          - schedulers2
+          - if: *incident_2
+            then:
+              - blocked2
+              - if: *paused_2
+                then:
+                  - submit2
+                  - if: *accepted_2
+                    then:
+                      - recovered2
+                      - if: *recovered_2
+                        then: survivor2
+  - if: &ready_for_3 {and: [*ready_for_2, *decode_dp0_2, *incident_2, *paused_2, *accepted_2, *recovered_2, *survivor_precision_2]}
+    then:
+      - stream3
+      - if: {ne: [{ref: /runs/stream3/0/output/handle_id}, null]}
+        then: decode3
+      - if: *decode_dp0_3
+        then:
+          - kill3
+          - incident3
+          - close3
+          - schedulers3
+          - if: *incident_3
+            then:
+              - blocked3
+              - if: *paused_3
+                then:
+                  - submit3
+                  - if: *accepted_3
+                    then:
+                      - recovered3
+                      - if: *recovered_3
+                        then: [survivor3, last_schedulers]

@@ -1,0 +1,42 @@
+adapter: linux
+launch:
+  argv:
+  - python3
+  - /tmp/c2c4-startup-probe.py
+  - --model
+  - /model
+  - --served-model-name
+  - meta-llama/Meta-Llama-3-8B
+  - --host
+  - 0.0.0.0
+  - --port
+  - '6357'
+  - --distributed-executor-backend
+  - ray
+  - --tensor-parallel-size
+  - '1'
+  - --pipeline-parallel-size
+  - '2'
+  - --dtype
+  - half
+  - --max-model-len
+  - '2048'
+  - --gpu-memory-utilization
+  - '0.4'
+  - --chat-template
+  - examples/template_chatml.jinja
+  container: reliability-vllm-6587
+  cwd: /opt/vllm-revisions/{git_commit}
+  endpoint: http://127.0.0.1:6357
+  env:
+    CUDA_VISIBLE_DEVICES: 6,7
+    PYTHONDONTWRITEBYTECODE: '1'
+    PYTHONPATH: /opt/vllm-revisions/{git_commit}
+    RAY_DEDUP_LOGS: '0'
+    SPT_NOENV: '1'
+  git_commit: 3f8d42c81fe8d3842a9e05c9f5d98290b7f79736
+operation_adapter: vllm
+ready:
+  path: /health
+  status_code: 200
+  timeout: 600

@@ -1,0 +1,36 @@
+schema_version: 1
+id: sglang-native-smoke
+engine_policy: require_ready
+tasks:
+  probe:
+    operation_id: harness.net.http_request
+    timeout: 90
+    arguments:
+      method: POST
+      path: /generate
+      body:
+        text: Count 1, 2, 3,
+        rid: native-smoke
+        sampling_params:
+          temperature: 0
+          max_new_tokens: 4
+          ignore_eos: true
+flow:
+- probe
+criteria:
+  http:
+    eq:
+    - ref: /runs/probe/0/output/status_code
+    - 200
+  rid:
+    eq:
+    - ref: /runs/probe/0/output/body/meta_info/id
+    - native-smoke
+  tokens:
+    eq:
+    - ref: /runs/probe/0/output/body/meta_info/completion_tokens
+    - 4
+  finish:
+    eq:
+    - ref: /runs/probe/0/output/body/meta_info/finish_reason/type
+    - length

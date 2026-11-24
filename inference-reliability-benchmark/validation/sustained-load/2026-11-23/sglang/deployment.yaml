@@ -1,0 +1,59 @@
+adapter: linux
+operation_adapter: sglang
+launch:
+  container: sglang-ssh-nightly-cu13-20261010
+  endpoint: http://{container_ip}:6358
+  git_commit: a1a4aa91fac68cb1cf557ea4c7f0cc18f58611f4
+  cwd: /data2/iws/projects/ft-rebase-20261109-gpu
+  env:
+    PYTHONPATH: /data2/iws/projects/ft-rebase-20261109-gpu/python:/data2/iws/deps/sglang-kernel/cu130-cp312-torch2.14.1/0.4.10:/data2/iws/tasks/mc-pg-drop-count-fix-20261103/runs/wheel-r1/output/verify-target:/data2/iws/deps/flashinfer-python/cu130-cp312-torch2.14.1/0.7.3
+    PYTHONNOUSERSITE: '1'
+    PYTHONDONTWRITEBYTECODE: '1'
+    SPT_NOENV: '1'
+    CUDA_VISIBLE_DEVICES: 4,5
+    NCCL_IB_DISABLE: '1'
+    SGLANG_JIT_DEEPGEMM_PRECOMPILE: '0'
+    SGLANG_OPT_USE_JIT_EP_ACTIVATION: '0'
+    TORCHINDUCTOR_CACHE_DIR: /data2/iws/cache/torch/inductor
+    TRITON_CACHE_DIR: /data2/iws/cache/triton
+    TMPDIR: /tmp/reliability-load-20261123
+  argv:
+  - /opt/sglang/bin/python3
+  - -u
+  - -m
+  - sglang.launch_server
+  - --model-path
+  - /data1/models/Qwen3-30B-A3B-FP8
+  - --host
+  - 0.0.0.0
+  - --port
+  - '6358'
+  - --dist-init-addr
+  - 127.0.0.1:16358
+  - --tp-size
+  - '2'
+  - --moe-runner-backend
+  - deep_gemm
+  - --attention-backend
+  - triton
+  - --sampling-backend
+  - pytorch
+  - --mem-fraction-static
+  - '0.6'
+  - --max-running-requests
+  - '8'
+  - --max-total-tokens
+  - '8192'
+  - --context-length
+  - '4096'
+  - --watchdog-timeout
+  - '120'
+  - --disable-custom-all-reduce
+  - --random-seed
+  - '468112651'
+  - --disable-cuda-graph
+  - --enable-metrics
+ready:
+  path: /health
+  status_code: 200
+  timeout: 600

@@ -1,0 +1,146 @@
+# 按提交顺序取消第二条流，分别核对前后两条幸存流
+schema_version: 1
+id: c3-03-abort-one-of-three
+engine_policy: require_ready
+tasks:
+  left:
+    operation_id: stream.start
+    arguments: {text: "Continue the integer sequence: 1, 2, 3,", max_new_tokens: 384, ignore_eos: true}
+    timeout: 60
+  middle:
+    operation_id: stream.start
+    arguments: {text: "Continue the integer sequence: 1, 2, 3,", max_new_tokens: 1024, ignore_eos: true}
+    timeout: 60
+  right:
+    operation_id: stream.start
+    arguments: {text: "Continue the integer sequence: 1, 2, 3,", max_new_tokens: 192, ignore_eos: true}
+    timeout: 60
+  left_live:
+    operation_id: stream.await_tokens
+    arguments: {handle_id: {ref: /current/left/output/handle_id}, min_tokens: 8}
+    timeout: 90
+  middle_live:
+    operation_id: stream.await_tokens
+    arguments: {handle_id: {ref: /current/middle/output/handle_id}, min_tokens: 8}
+    timeout: 90
+  right_live:
+    operation_id: stream.await_tokens
+    arguments: {handle_id: {ref: /current/right/output/handle_id}, min_tokens: 8}
+    timeout: 90
+  cancel:
+    operation_id: stream.abort
+    arguments: {rid: {ref: /current/middle/output/rid}}
+    timeout: 15
+  middle_end:
+    operation_id: stream.collect
+    arguments: {handle_id: {ref: /current/middle/output/handle_id}}
+    timeout: 180
+  left_end:
+    operation_id: stream.collect
+    arguments: {handle_id: {ref: /current/left/output/handle_id}}
+    timeout: 180
+  right_end:
+    operation_id: stream.collect
+    arguments: {handle_id: {ref: /current/right/output/handle_id}}
+    timeout: 180
+flow:
+  - left
+  - middle
+  - right
+  -
+    parallel: {left_live: {run: left_live}, middle_live: {run: middle_live}, right_live: {run: right_live}}
+  -
+    if:
+      and:
+        -
+          and:
+            - {eq: [{ref: /runs/left_live/0/output/rid_consistent}, true]}
+            - {eq: [{ref: /runs/left_live/0/output/rid}, {ref: /runs/left/0/output/rid}]}
+            - {eq: [{ref: /runs/left_live/0/output/error}, null]}
+            - {eq: [{ref: /runs/left_live/0/output/finish_type}, null]}
+            - {eq: [{ref: /runs/left_live/0/output/ended}, false]}
+            - {ge: [{ref: /runs/left_live/0/output/completion_tokens}, 8]}
+            - {lt: [{ref: /runs/left_live/0/output/completion_tokens}, 384]}
+        -
+          and:
+            - {eq: [{ref: /runs/middle_live/0/output/rid_consistent}, true]}
+            - {eq: [{ref: /runs/middle_live/0/output/rid}, {ref: /runs/middle/0/output/rid}]}
+            - {eq: [{ref: /runs/middle_live/0/output/error}, null]}
+            - {eq: [{ref: /runs/middle_live/0/output/finish_type}, null]}
+            - {eq: [{ref: /runs/middle_live/0/output/ended}, false]}
+            - {ge: [{ref: /runs/middle_live/0/output/completion_tokens}, 8]}
+            - {lt: [{ref: /runs/middle_live/0/output/completion_tokens}, 1024]}
+        -
+          and:
+            - {eq: [{ref: /runs/right_live/0/output/rid_consistent}, true]}
+            - {eq: [{ref: /runs/right_live/0/output/rid}, {ref: /runs/right/0/output/rid}]}
+            - {eq: [{ref: /runs/right_live/0/output/error}, null]}
+            - {eq: [{ref: /runs/right_live/0/output/finish_type}, null]}
+            - {eq: [{ref: /runs/right_live/0/output/ended}, false]}
+            - {ge: [{ref: /runs/right_live/0/output/completion_tokens}, 8]}
+            - {lt: [{ref: /runs/right_live/0/output/completion_tokens}, 192]}
+    then:
+      - cancel
+      -
+        parallel: {middle_end: {run: middle_end}, left_end: {run: left_end}, right_end: {run: right_end}}
+criteria:
+  left_live_integrity:
+    and:
+      - {eq: [{ref: /runs/left_live/0/output/rid}, {ref: /runs/left/0/output/rid}]}
+      - {eq: [{ref: /runs/left_live/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/left_live/0/output/error}, null]}
+  middle_live_integrity:
+    and:
+      - {eq: [{ref: /runs/middle_live/0/output/rid}, {ref: /runs/middle/0/output/rid}]}
+      - {eq: [{ref: /runs/middle_live/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/middle_live/0/output/error}, null]}
+  right_live_integrity:
+    and:
+      - {eq: [{ref: /runs/right_live/0/output/rid}, {ref: /runs/right/0/output/rid}]}
+      - {eq: [{ref: /runs/right_live/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/right_live/0/output/error}, null]}
+  left_open:
+    and: [{eq: [{ref: /runs/left/0/output/status_code}, 200]}, {eq: [{ref: /runs/left/0/output/content_type}, text/event-stream]}]
+  middle_open:
+    and: [{eq: [{ref: /runs/middle/0/output/status_code}, 200]}, {eq: [{ref: /runs/middle/0/output/content_type}, text/event-stream]}]
+  right_open:
+    and: [{eq: [{ref: /runs/right/0/output/status_code}, 200]}, {eq: [{ref: /runs/right/0/output/content_type}, text/event-stream]}]
+  distinct_ids:
+    and:
+      - {ne: [{ref: /runs/left/0/output/rid}, {ref: /runs/middle/0/output/rid}]}
+      - {ne: [{ref: /runs/left/0/output/rid}, {ref: /runs/right/0/output/rid}]}
+      - {ne: [{ref: /runs/middle/0/output/rid}, {ref: /runs/right/0/output/rid}]}
+  cancel_ack: {eq: [{ref: /runs/cancel/0/output/status_code}, 200]}
+  middle_terminal:
+    and:
+      - {eq: [{ref: /runs/middle_end/0/output/rid}, {ref: /runs/middle/0/output/rid}]}
+      - {eq: [{ref: /runs/middle_end/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/middle_end/0/output/done}, true]}
+      - {eq: [{ref: /runs/middle_end/0/output/ended}, true]}
+      - {eq: [{ref: /runs/middle_end/0/output/error}, null]}
+  abort_observed:
+    jq: >-
+      (.runs.middle_end[0].output // error("no terminal observation")) as $e | if $e.finish_type == "length" and $e.completion_tokens == 1024 then error("natural finish won or cancellation had no effect; overlap unproven") else ($e.finish_type == "abort" and $e.completion_tokens >= .runs.middle_live[0].output.completion_tokens and $e.completion_tokens < 1024) end
+  left_complete:
+    and:
+      -
+        and:
+          - {eq: [{ref: /runs/left_end/0/output/rid}, {ref: /runs/left/0/output/rid}]}
+          - {eq: [{ref: /runs/left_end/0/output/rid_consistent}, true]}
+          - {eq: [{ref: /runs/left_end/0/output/done}, true]}
+          - {eq: [{ref: /runs/left_end/0/output/ended}, true]}
+          - {eq: [{ref: /runs/left_end/0/output/error}, null]}
+      - {eq: [{ref: /runs/left_end/0/output/finish_type}, length]}
+      - {eq: [{ref: /runs/left_end/0/output/completion_tokens}, 384]}
+  right_complete:
+    and:
+      -
+        and:
+          - {eq: [{ref: /runs/right_end/0/output/rid}, {ref: /runs/right/0/output/rid}]}
+          - {eq: [{ref: /runs/right_end/0/output/rid_consistent}, true]}
+          - {eq: [{ref: /runs/right_end/0/output/done}, true]}
+          - {eq: [{ref: /runs/right_end/0/output/ended}, true]}
+          - {eq: [{ref: /runs/right_end/0/output/error}, null]}
+      - {eq: [{ref: /runs/right_end/0/output/finish_type}, length]}
+      - {eq: [{ref: /runs/right_end/0/output/completion_tokens}, 192]}
+

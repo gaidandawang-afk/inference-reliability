@@ -1,0 +1,82 @@
+schema_version: 1
+id: calibration-quota-two
+metadata:
+  experiment: fixed-input-observation
+  phase:
+    name: quota-two
+    duration_seconds: 60
+    requests_per_second: 2
+    max_new_tokens: 512
+    concurrency: 64
+    request_timeout_seconds: 120
+    sample_resources: false
+    cpu_quota_cores: 2
+engine_policy: require_ready
+tasks:
+  load:
+    operation_id: inference.load.start
+    arguments:
+      duration_seconds: 60
+      requests_per_second: 2
+      max_new_tokens: 512
+      concurrency: 64
+      request_timeout_seconds: 120
+      source: small_text
+      pattern: constant_rate
+    timeout: 30
+  pressure:
+    operation_id: inference.metrics
+    arguments: {}
+    timeout: 30
+  status:
+    operation_id: inference.load.status
+    arguments: &id001
+      handle_id:
+        ref: /current/load/output/handle_id
+    timeout: 30
+  spacing:
+    operation_id: kernel.sleep
+    arguments:
+      seconds: 1
+    timeout: 30
+  load_end:
+    operation_id: inference.load.collect
+    arguments: *id001
+    timeout: 240
+  settle:
+    operation_id: kernel.sleep
+    arguments:
+      seconds: 5
+    timeout: 35
+  drain_spacing:
+    operation_id: kernel.sleep
+    arguments:
+      seconds: 1
+    timeout: 30
+  drain:
+    operation_id: inference.metrics
+    arguments: {}
+    timeout: 30
+flow:
+- load
+- repeat:
+    until:
+      ref: /current/status/output/finished
+    max: 245
+    do:
+    - pressure
+    - spacing
+    - status
+- load_end
+- repeat:
+    until:
+      jq: .current.drain.output as $m | ($m.running|length)>0 and ($m.waiting|length)>0
+        and all($m.running[];.value==0) and all($m.waiting[];.value==0)
+    max: 120
+    do:
+    - drain_spacing
+    - drain
+- settle
+criteria:
+  observations_collected:
+    jq: .runs.load_end[0].output != null and .runs.drain[0].output != null

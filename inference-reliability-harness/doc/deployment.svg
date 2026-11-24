@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1216" height="504" viewBox="0 0 1216 504" role="img" aria-labelledby="title description">
+<title id="title">单宿主 Harness 的部署与资源访问</title>
+<desc id="description">Windows 工作站经 SSH 发起 Linux 作业并取回记录。Linux 的 Python 进程在目标容器外运行，向容器发送 HTTP 请求，经 Docker Engine 在借用的容器内管理服务进程组，并在宿主机保存结果。</desc>
+<defs><marker id="arrow" viewBox="0 0 9 8" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto-start-reverse"><path d="M1 1L8 4L1 7" fill="none" stroke="#21665e" stroke-width="1.3"/></marker></defs>
+<style>
+text {font: 16px "Segoe UI","Microsoft YaHei",sans-serif; fill:#1d3541}
+.heading {font-weight:650;font-size:21px}
+.kind {font:14px Consolas,monospace;fill:#49656d}
+.code {font:16px Consolas,"Microsoft YaHei",monospace}
+.body {font-size:15px}.wireLabel {font:14px Consolas,"Microsoft YaHei",monospace; fill:#164d45}
+.n {fill:#f8fafb;stroke:#68828b;stroke-width:1.5}
+.fold{fill:#e7eff1;stroke:#68828b;stroke-width:1.5}
+.e{fill:#fff;stroke:#69888c;stroke-width:1.4}
+.tag{fill:#eaf3f1;stroke:#69888c;stroke-width:1.4}
+.sep{stroke:#c2d0d3;stroke-width:1}
+.wire{fill:none;stroke:#21665e;stroke-width:1.7;marker-end:url(#arrow)}
+</style>
+<rect width="1216" height="504" fill="#fff"/>
+<g aria-label="Windows 工作站">
+<path class="n" d="M20 180 L32 169 H248 V332 L236 343 H20Z"/>
+<path class="fold" d="M20 180 L32 169 H248 L236 180Z"/>
+<path class="fold" d="M236 180 L248 169 V332 L236 343Z"/>
+<text x="37" y="206" class="kind">«device»</text>
+<text x="37" y="238" class="heading">Windows 工作站</text>
+<text x="37" y="274" class="code" style="font-size:13px">会话模板与用例文件</text>
+<text x="37" y="299" class="body">编辑用例，发起 Linux 作业</text>
+<text x="37" y="324" class="body">取回结果，可离线复算</text>
+</g>
+<g aria-label="Linux 目标宿主机">
+<path class="n" d="M377 48 L390 36 H1194 V469 L1181 481 H377Z"/>
+<path class="fold" d="M377 48 L390 36 H1194 L1181 48Z"/>
+<path class="fold" d="M1181 48 L1194 36 V469 L1181 481Z"/>
+<text x="399" y="77" class="kind">«device»</text>
+<text x="399" y="107" class="heading">Linux 目标宿主机</text>
+<g aria-label="Harness Python 进程">
+<rect x="399" y="133" width="302" height="167" class="e"/>
+<rect x="399" y="133" width="302" height="55" class="tag"/>
+<text x="415" y="149" class="kind">«executionEnvironment»</text>
+<text x="415" y="178" class="heading">Harness Python 进程</text>
+<text x="415" y="214" class="code">batch.prepare_cases(...)</text>
+<text x="415" y="239" class="code" style="font-size:14px">Harness._run_plan(...) → result</text>
+<text x="415" y="266" class="body">调度 Task，持有本例的活动句柄</text>
+<text x="415" y="289" class="body">结果由调用程序写到容器外</text>
+</g>
+<g aria-label="引擎容器">
+<rect x="921" y="133" width="237" height="167" class="e"/>
+<rect x="921" y="133" width="237" height="55" class="tag"/>
+<text x="937" y="149" class="kind">«executionEnvironment»</text>
+<text x="937" y="178" class="heading">引擎容器</text>
+<text x="937" y="217" class="body">引擎服务端点</text>
+<line x1="937" y1="231" x2="1142" y2="231" class="sep"/>
+<text x="937" y="259" class="body">容器内的 PID 命名空间</text>
+<text x="937" y="284" class="body">受管 SGLang 进程组</text>
+</g>
+<g aria-label="目标宿主的结果目录及容器运行时">
+<rect x="399" y="384" width="324" height="74" class="e"/>
+<text x="416" y="412" class="heading">Linux 宿主机文件系统</text>
+<text x="416" y="438" class="body">用例结果 JSON 与 session.json</text>
+<rect x="841" y="384" width="317" height="74" class="e"/>
+<text x="858" y="412" class="heading">Docker Engine</text>
+<text x="858" y="438" class="body">查验借用容器，在容器内执行命令</text>
+</g>
+</g>
+<path class="wire" d="M248 254H396" marker-start="url(#arrow)"/>
+<text x="323" y="227" text-anchor="middle" class="wireLabel">SSH / 文件传输</text>
+<text x="323" y="280" text-anchor="middle" class="wireLabel">输入与结果</text>
+<path class="wire" d="M701 213H917"/>
+<text x="809" y="201" text-anchor="middle" class="wireLabel">HTTP · 探测和请求</text>
+<path class="wire" d="M517 300V380"/>
+<text x="531" y="340" class="wireLabel">归档结果</text>
+<path class="wire" d="M701 264H794V421H837"/>
+<text x="808" y="337" class="wireLabel">Docker socket</text>
+<path class="wire" d="M1038 384V304"/>
+<text x="1050" y="351" class="wireLabel">exec / 进程控制</text>
+</svg>

@@ -1,0 +1,165 @@
+# Source: server_tool explicit_cancel A/B/C. The target is an idle SGLang endpoint.
+schema_version: 1
+id: stream-explicit-cancel
+engine_policy: require_ready
+tasks:
+  normal:
+    operation_id: stream.start
+    arguments: {text: &prompt "Continue this numbered list of integers: 1, 2, 3, 4,", max_new_tokens: 1024}
+    timeout: 60
+  normal_end:
+    operation_id: stream.collect
+    arguments: {handle_id: {ref: /current/normal/output/handle_id}}
+    timeout: 180
+  wrong:
+    operation_id: stream.start
+    arguments: {text: *prompt, max_new_tokens: 1024}
+    timeout: 60
+  wrong_active:
+    operation_id: stream.await_tokens
+    arguments: {handle_id: {ref: /current/wrong/output/handle_id}, min_tokens: 64}
+    timeout: 90
+  wrong_abort:
+    operation_id: stream.abort
+    arguments: {rid: unused-rid-not-issued-by-stream-start}
+    timeout: 10
+  wrong_end:
+    operation_id: stream.collect
+    arguments: {handle_id: {ref: /current/wrong/output/handle_id}}
+    timeout: 180
+  target:
+    operation_id: stream.start
+    arguments: {text: *prompt, max_new_tokens: 1024}
+    timeout: 60
+  target_active:
+    operation_id: stream.await_tokens
+    arguments: {handle_id: {ref: /current/target/output/handle_id}, min_tokens: 64}
+    timeout: 90
+  target_abort:
+    operation_id: stream.abort
+    arguments: {rid: {ref: /current/target/output/rid}}
+    timeout: 10
+  target_end:
+    operation_id: stream.collect
+    arguments: {handle_id: {ref: /current/target/output/handle_id}}
+    timeout: 10
+  probe:
+    operation_id: stream.start
+    arguments: {text: *prompt, max_new_tokens: 32}
+    timeout: 60
+  probe_end:
+    operation_id: stream.collect
+    arguments: {handle_id: {ref: /current/probe/output/handle_id}}
+    timeout: 180
+
+criteria:
+  normal_opened: &normal_opened
+    and:
+      - {eq: [{ref: /runs/normal/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/normal/0/output/content_type}, text/event-stream]}
+  normal_terminal: &normal_terminal
+    and:
+      - {eq: [{ref: /runs/normal_end/0/output/done}, true]}
+      - {eq: [{ref: /runs/normal_end/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/normal_end/0/output/rid}, {ref: /runs/normal/0/output/rid}]}
+      - {eq: [{ref: /runs/normal_end/0/output/error}, null]}
+      - {eq: [{ref: /runs/normal_end/0/output/nonempty_text}, true]}
+      - {eq: [{ref: /runs/normal_end/0/output/finish_type}, length]}
+      - {eq: [{ref: /runs/normal_end/0/output/completion_tokens}, 1024]}
+  wrong_opened: &wrong_opened
+    and:
+      - {eq: [{ref: /runs/wrong/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/wrong/0/output/content_type}, text/event-stream]}
+  wrong_active_before_abort: &wrong_active_before_abort
+    and:
+      - {eq: [{ref: /runs/wrong_active/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/wrong_active/0/output/rid}, {ref: /runs/wrong/0/output/rid}]}
+      - {eq: [{ref: /runs/wrong_active/0/output/nonempty_text}, true]}
+      - {ge: [{ref: /runs/wrong_active/0/output/completion_tokens}, 64]}
+      - {lt: [{ref: /runs/wrong_active/0/output/completion_tokens}, 1024]}
+      - {eq: [{ref: /runs/wrong_active/0/output/finish_type}, null]}
+      - {eq: [{ref: /runs/wrong_active/0/output/ended}, false]}
+  wrong_correct_control: &wrong_correct_control
+    and:
+      - {eq: [{ref: /runs/wrong_abort/0/output/status_code}, 200]}
+      - {ne: [{ref: /runs/wrong_abort/0/arguments/rid}, {ref: /runs/wrong/0/output/rid}]}
+  wrong_terminal: &wrong_terminal
+    and:
+      - {eq: [{ref: /runs/wrong_end/0/output/done}, true]}
+      - {eq: [{ref: /runs/wrong_end/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/wrong_end/0/output/rid}, {ref: /runs/wrong/0/output/rid}]}
+      - {eq: [{ref: /runs/wrong_end/0/output/error}, null]}
+      - {eq: [{ref: /runs/wrong_end/0/output/nonempty_text}, true]}
+      - {eq: [{ref: /runs/wrong_end/0/output/finish_type}, length]}
+      - {eq: [{ref: /runs/wrong_end/0/output/completion_tokens}, 1024]}
+  target_opened: &target_opened
+    and:
+      - {eq: [{ref: /runs/target/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/target/0/output/content_type}, text/event-stream]}
+  target_active_before_abort: &target_active_before_abort
+    and:
+      - {eq: [{ref: /runs/target_active/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/target_active/0/output/rid}, {ref: /runs/target/0/output/rid}]}
+      - {eq: [{ref: /runs/target_active/0/output/nonempty_text}, true]}
+      - {ge: [{ref: /runs/target_active/0/output/completion_tokens}, 64]}
+      - {lt: [{ref: /runs/target_active/0/output/completion_tokens}, 1024]}
+      - {eq: [{ref: /runs/target_active/0/output/finish_type}, null]}
+      - {eq: [{ref: /runs/target_active/0/output/ended}, false]}
+  target_correct_control: &target_correct_control
+    and:
+      - {eq: [{ref: /runs/target_abort/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/target_abort/0/arguments/rid}, {ref: /runs/target/0/output/rid}]}
+  target_terminal: &target_terminal
+    and:
+      - {eq: [{ref: /runs/target_end/0/output/done}, true]}
+      - {eq: [{ref: /runs/target_end/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/target_end/0/output/rid}, {ref: /runs/target/0/output/rid}]}
+      - {eq: [{ref: /runs/target_end/0/output/error}, null]}
+      - {eq: [{ref: /runs/target_end/0/output/nonempty_text}, true]}
+      - {eq: [{ref: /runs/target_end/0/output/finish_type}, abort]}
+      - {gt: [{ref: /runs/target_end/0/output/completion_tokens}, 0]}
+      - {lt: [{ref: /runs/target_end/0/output/completion_tokens}, 1024]}
+  probe_opened: &probe_opened
+    and:
+      - {eq: [{ref: /runs/probe/0/output/status_code}, 200]}
+      - {eq: [{ref: /runs/probe/0/output/content_type}, text/event-stream]}
+  probe_terminal: &probe_terminal
+    and:
+      - {eq: [{ref: /runs/probe_end/0/output/done}, true]}
+      - {eq: [{ref: /runs/probe_end/0/output/rid_consistent}, true]}
+      - {eq: [{ref: /runs/probe_end/0/output/rid}, {ref: /runs/probe/0/output/rid}]}
+      - {eq: [{ref: /runs/probe_end/0/output/error}, null]}
+      - {eq: [{ref: /runs/probe_end/0/output/nonempty_text}, true]}
+      - {eq: [{ref: /runs/probe_end/0/output/finish_type}, length]}
+      - {eq: [{ref: /runs/probe_end/0/output/completion_tokens}, 32]}
+
+flow:
+  - normal
+  - if: *normal_opened
+    then:
+      - normal_end
+      - if: *normal_terminal
+        then:
+          - wrong
+          - if: *wrong_opened
+            then:
+              - wrong_active
+              - if: *wrong_active_before_abort
+                then:
+                  - wrong_abort
+                  - wrong_end
+                  - if: {and: [*wrong_correct_control, *wrong_terminal]}
+                    then:
+                      - target
+                      - if: *target_opened
+                        then:
+                          - target_active
+                          - if: *target_active_before_abort
+                            then:
+                              - target_abort
+                              - target_end
+                              - if: {and: [*target_correct_control, *target_terminal]}
+                                then:
+                                  - probe
+                                  - if: *probe_opened
+                                    then: probe_end
